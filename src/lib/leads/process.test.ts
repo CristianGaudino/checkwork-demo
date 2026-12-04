@@ -325,7 +325,7 @@ describe("processLead bot checks (D-05)", () => {
     expect(await processLead(form("yes"), ctx, deps)).toEqual({ status: "ok" });
     expect(rows[0].details).toMatchObject({ photosLater: "yes" });
     expect(rows[0].photoKeys).toEqual([]);
-    expect(mail[0].text).toContain("Photos to follow on WhatsApp: yes");
+    expect(mail[0].text).toContain("Photos to follow on WhatsApp: Yes");
   });
 
   it("the send-later answer is a trade-in's only: it never lowers another type's photo rules", async () => {
