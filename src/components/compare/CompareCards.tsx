@@ -14,11 +14,9 @@ import { MAX_COMPARE, clearCompare, removeCompare, restoreCompare, useCompareIds
 import { rank } from "@/lib/compare/rank";
 import type { Mark } from "@/lib/compare/rank";
 import { financeMonthlyEur, payableEur, priceInfo } from "@/lib/stock/price";
-import { carTitle, featureLabel, fmtEur, specRows, carHref } from "@/lib/stock/format";
+import { carTitle, featureLabel, fmtEur, formatKm, specRows, carHref } from "@/lib/stock/format";
 import { PRICING } from "@/lib/stock/pricing.config";
 import { FINANCE, PRODUCT_LABELS } from "@/lib/finance/finance.config";
-import { Mileage } from "@/components/Mileage";
-import { UnitToggle } from "@/components/UnitToggle";
 import { knownKm } from "@/lib/stock/markers";
 import { isSold, onRequest } from "@/lib/stock/types";
 import type { Car } from "@/lib/stock/types";
@@ -49,7 +47,7 @@ export const ROWS: Row[] = [
       return <span className="font-normal text-text-2">{c.reserved ? "Reserved" : onRequest(c) ? "Ask us" : "Not offered"}</span>;
     }, better: "low" },
   { label: "Year", number: (c) => c.year, text: (c) => String(c.year), better: "high" },
-  { label: "Mileage", number: knownKm, text: (c) => { const km = knownKm(c); return km === undefined ? undefined : <Mileage km={km} />; }, better: "low" },
+  { label: "Mileage", number: knownKm, text: (c) => { const km = knownKm(c); return km === undefined ? undefined : formatKm(km); }, better: "low" },
   { label: "Fuel", text: spec("Fuel") },
   { label: "Transmission", text: spec("Transmission") },
   { label: "Engine", number: (c) => c.engineLitres, text: spec("Engine") },
@@ -71,11 +69,6 @@ function Marker({ mark, better, of }: { mark: Mark; better?: "low" | "high"; of:
       <span className="sr-only">{word}</span>
     </span>
   );
-}
-
-// km or miles, only once there is a mileage to show it on.
-export function CompareUnitToggle() {
-  return useCompareIds().length > 0 ? <UnitToggle className="self-start" /> : null;
 }
 
 const Empty = () => <EmptyCars title="Nothing to compare yet" text="Open a car and tap Compare. You can compare up to three." />;

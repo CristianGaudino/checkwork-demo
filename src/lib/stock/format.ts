@@ -30,22 +30,21 @@ const nctLabel = (s: string) => {
 
 // Every spec the car has, in the order the page shows them. Rows with no value are left out (D-10); a feed's road tax due date is dropped on purpose (stale), and
 // the annual motor tax shows only as the dealer entered it.
-// The speeds are in km/h, the site's own unit; `miles` is the same row for a buyer who chose miles, with the mph as published.
-export type SpecRow = { label: string; value: string; miles?: { label: string; value: string } };
+// The speeds are in km/h, the site's own unit.
+export type SpecRow = { label: string; value: string };
 const withUnit = (n: number | undefined, unit: string) => (n === undefined ? undefined : `${fmtNum(n)} ${unit}`);
 
 export function specRows(car: Car): SpecRow[] {
   const mph = car.maxSpeedMph;
-  const range = car.evRangeKm;
   const km = knownKm(car);
-  const rows: [string, string | undefined, SpecRow["miles"]?][] = [
+  const rows: [string, string | undefined][] = [
     ["Year", String(car.year)],
     ["Mileage", km === undefined ? undefined : formatKm(km)],
     ["Fuel", car.fuel && FUEL_LABELS[car.fuel]],
     ["Transmission", car.gearbox && GEARBOX_LABELS[car.gearbox]],
     ["Body type", car.bodyType],
     ["Engine", car.engineLitres === undefined ? undefined : `${car.engineLitres.toFixed(1)} L`],
-    ["Range (WLTP)", withUnit(range, "km"), range === undefined ? undefined : { label: "Range (WLTP)", value: `${fmtNum(Math.round(range / KM_PER_MILE))} miles` }],
+    ["Range (WLTP)", withUnit(car.evRangeKm, "km")],
     ["Battery", withUnit(car.batteryKwh, "kWh")],
     ["Max AC charging", withUnit(car.acChargeKw, "kW")],
     ["Max DC charging", withUnit(car.dcChargeKw, "kW")],
@@ -57,10 +56,10 @@ export function specRows(car: Car): SpecRow[] {
     ["NCT expires", car.nctExpiry && nctLabel(car.nctExpiry)],
     ["CO2", withUnit(car.co2GKm, "g/km")],
     ["Motor tax", car.motorTaxEur === undefined ? undefined : `${fmtEur(car.motorTaxEur)} a year`],
-    ["Max speed", mph === undefined ? undefined : `${Math.round(mph * KM_PER_MILE)} km/h`, { label: "Max speed", value: `${mph} mph` }],
-    ["0 to 100 km/h", car.zeroTo62Secs === undefined ? undefined : `${car.zeroTo62Secs} s`, { label: "0 to 62 mph", value: `${car.zeroTo62Secs} s` }],
+    ["Max speed", mph === undefined ? undefined : `${Math.round(mph * KM_PER_MILE)} km/h`],
+    ["0 to 100 km/h", car.zeroTo62Secs === undefined ? undefined : `${car.zeroTo62Secs} s`],
   ];
-  return rows.flatMap(([label, value, miles]) => (value ? [miles ? { label, value, miles } : { label, value }] : []));
+  return rows.flatMap(([label, value]) => (value ? [{ label, value }] : []));
 }
 
 // The first four present of Year, Mileage, Fuel, Transmission, Body type, Engine, Colour: spec order is the priority order.

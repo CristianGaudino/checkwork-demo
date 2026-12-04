@@ -24,15 +24,6 @@ test("a make tile on /makes animates its press", async ({ page }) => {
   expect(await transitionProperty(page.getByRole("region", { name: "In stock" }).getByRole("link").first())).toContain("scale");
 });
 
-test.describe("on a desktop", () => {
-  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
-
-  test("the km or miles switch animates its press", async ({ page }) => {
-    await page.goto("/used-cars");
-    expect(await transitionProperty(page.getByRole("group", { name: "Mileage in" }).getByRole("button", { name: "miles" }))).toContain("scale");
-  });
-});
-
 test("with reduced motion an .enter element only fades", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

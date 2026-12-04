@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@/components/stock/icons";
 import { PriceBlock } from "@/components/stock/PriceBlock";
 import { carName, keyFacts, carHref } from "@/lib/stock/format";
-import { CarMeta, FactValue } from "@/components/stock/CarMeta";
+import { CarMeta } from "@/components/stock/CarMeta";
 import { rareMarker } from "@/lib/stock/markers";
 import { priceInfo } from "@/lib/stock/price";
 import { isSold } from "@/lib/stock/types";
@@ -60,7 +60,7 @@ export function ListingCard({ car, priority, oneLine = false }: { car: Car; prio
           <ul className="flex flex-wrap gap-2">
             {keyFacts(car).map((f) => (
               <li key={f.label} className="rounded-full border border-hairline bg-surface px-3 py-1 text-meta">
-                <FactValue car={car} {...f} />
+                {f.value}
               </li>
             ))}
           </ul>
