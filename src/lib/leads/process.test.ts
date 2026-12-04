@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import demoCars from "@/lib/stock/demo-cars.json";
 import { carTitle } from "@/lib/stock/format";
+import { payableEur } from "@/lib/stock/price";
+import { FINANCE } from "@/lib/finance/finance.config";
 import type { Car } from "@/lib/stock/types";
 import { processLead, snapshotCar } from "./process";
 import { verifyTurnstile } from "./turnstile";
@@ -382,6 +384,23 @@ describe("processLead bot checks (D-05)", () => {
     const fd = enquiryForm({ type: "finance", deposit: "4000", term: "36", employment: "retired" });
     expect(await processLead(fd, ctx, deps)).toEqual({ status: "ok" });
     expect(rows[0]).toMatchObject({ type: "finance", carId: live.id, carSlug: live.slug, carTitle: carTitle(live), carPriceEur: live.priceEur });
+  });
+
+  it("refuses a finance ask whose deposit the car's price cannot take, on the deposit field, and stores nothing", async () => {
+    const { deps, rows } = fakeDeps();
+    const over = String(payableEur(live));
+    expect(await processLead(enquiryForm({ type: "finance", deposit: over, term: "36", employment: "retired" }), ctx, deps)).toEqual({ status: "invalid", fieldErrors: { deposit: ["Deposit must be less than the price."] } });
+    expect(rows).toHaveLength(0);
+  });
+
+  it("refuses a PCP deposit too big for PCP and takes the same deposit on hire purchase", async () => {
+    const pcp = FINANCE.pcp!;
+    const deposit = String(payableEur(live) - 1000); // leaves less to borrow than the optional final payment
+    const { deps, rows } = fakeDeps();
+    const res = await processLead(enquiryForm({ type: "finance", product: "pcp", deposit, term: String(pcp.termMonths), employment: "retired" }), ctx, deps);
+    expect(res).toMatchObject({ status: "invalid", fieldErrors: { deposit: [expect.stringMatching(/^Deposit is too high for PCP/)] } });
+    expect(await processLead(enquiryForm({ type: "finance", product: "hp", deposit, term: "36", employment: "retired" }), ctx, deps)).toEqual({ status: "ok" });
+    expect(rows).toHaveLength(1);
   });
 
   it("answers a filled honeypot without spending the rate limit", async () => {
