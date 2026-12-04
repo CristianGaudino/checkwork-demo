@@ -30,12 +30,11 @@ const nctLabel = (s: string) => {
 
 // Every spec the car has, in the order the page shows them. Rows with no value are left out (D-10); a feed's road tax due date is dropped on purpose (stale), and
 // the annual motor tax shows only as the dealer entered it.
-// The speeds are in km/h, the site's own unit; `miles` is the same row for a buyer who chose miles, with the mph as published.
+// No top speed or 0 to 100 km/h on any vehicle (owner, #308): a buyer here asks about tax and running costs, not pace. The range is in km, the site's own unit; `miles` is the same row for a buyer who chose miles, with the mph as published.
 export type SpecRow = { label: string; value: string; miles?: { label: string; value: string } };
 const withUnit = (n: number | undefined, unit: string) => (n === undefined ? undefined : `${fmtNum(n)} ${unit}`);
 
 export function specRows(car: Car): SpecRow[] {
-  const mph = car.maxSpeedMph;
   const range = car.evRangeKm;
   const km = knownKm(car);
   const rows: [string, string | undefined, SpecRow["miles"]?][] = [
@@ -57,8 +56,6 @@ export function specRows(car: Car): SpecRow[] {
     ["NCT expires", car.nctExpiry && nctLabel(car.nctExpiry)],
     ["CO2", withUnit(car.co2GKm, "g/km")],
     ["Motor tax", car.motorTaxEur === undefined ? undefined : `${fmtEur(car.motorTaxEur)} a year`],
-    ["Max speed", mph === undefined ? undefined : `${Math.round(mph * KM_PER_MILE)} km/h`, { label: "Max speed", value: `${mph} mph` }],
-    ["0 to 100 km/h", car.zeroTo62Secs === undefined ? undefined : `${car.zeroTo62Secs} s`, { label: "0 to 62 mph", value: `${car.zeroTo62Secs} s` }],
   ];
   return rows.flatMap(([label, value, miles]) => (value ? [miles ? { label, value, miles } : { label, value }] : []));
 }
