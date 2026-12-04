@@ -3,6 +3,7 @@
 import { LIMITS, PHOTO_MIN_COUNT, PHOTO_MIN_ERROR, PHOTO_SLOTS } from "@/lib/leads/constants";
 import { ContactFields, Field, tidyOnBlur } from "./Field";
 import { tidyKm, tidyReg } from "@/lib/reg";
+import { DEALER_PHONE, DEALER_WHATSAPP } from "@/lib/site";
 import type { FieldBinding, FormStep, PhotoBinding } from "./LeadForm";
 import { PhotoPicker } from "./PhotoPicker";
 
@@ -12,7 +13,7 @@ import { PhotoPicker } from "./PhotoPicker";
 export const TRADE_IN_STEPS: FormStep[] = [
   { title: "Your car", fields: ["reg", "mileage", "make", "model", "year"] },
   { title: "Condition", fields: ["message"] },
-  { title: "Photos", fields: ["photos"], check: ({ photos }) => (photos < PHOTO_MIN_COUNT ? { photos: [PHOTO_MIN_ERROR] } : undefined) },
+  { title: "Photos", fields: ["photos", "photosLater"], check: ({ photos, values }) => (photos < PHOTO_MIN_COUNT && values.photosLater !== "yes" ? { photos: [PHOTO_MIN_ERROR] } : undefined) },
   { title: "Your details", fields: ["carId", "name", "phone", "email", "consent"] },
 ];
 export const TRADE_STEPS: FormStep[] = [{ title: "The car you want", fields: ["carId"] }, ...TRADE_IN_STEPS.map((st, i) => (i === 3 ? { ...st, fields: st.fields.filter((f) => f !== "carId") } : st))];
@@ -71,9 +72,10 @@ export function TradeInFields({ bind, photos, step, mode = "sell", cars = [] }: 
 
       <div hidden={step !== at + 2} className="enter flex flex-col gap-4">
         <p className="text-body text-text-2">
-          Add at least {PHOTO_MIN_COUNT} photos. More is better: every angle, and every mark or dent, even a small one. Tap a slot to add its photo.
+          Add at least {PHOTO_MIN_COUNT} photos. More is better: every angle, and every mark or dent, even a small one. Choose a slot to add its photo.
         </p>
         <PhotoPicker {...photos} slots={PHOTO_SLOTS} min={PHOTO_MIN_COUNT} />
+        <PhotosLater {...bind("photosLater")} />
       </div>
 
       <div hidden={step !== at + 3} className="enter flex flex-col gap-4">
@@ -90,5 +92,21 @@ export function TradeInFields({ bind, photos, step, mode = "sell", cars = [] }: 
         <ContactFields bind={bind} />
       </div>
     </>
+  );
+}
+
+// No photos to hand (on a laptop, say): the buyer can send them later on WhatsApp, and the lead tells the dealer to expect them (#292).
+function PhotosLater({ id, name, value, onChange }: FieldBinding) {
+  return (
+    <div className="flex min-h-11 items-start gap-3 py-1">
+      <input id={id} type="checkbox" name={name} value="yes" checked={value === "yes"} onChange={(e) => onChange(e.target.checked ? "yes" : "")} className="mt-0.5 size-5 shrink-0 accent-accent" />
+      <label htmlFor={id} className="text-meta">
+        I&apos;ll send photos later on WhatsApp to{" "}
+        <a href={DEALER_WHATSAPP} target="_blank" rel="noopener" className="font-semibold whitespace-nowrap underline">
+          {DEALER_PHONE}
+          <span className="sr-only"> (opens WhatsApp)</span>
+        </a>
+      </label>
+    </div>
   );
 }

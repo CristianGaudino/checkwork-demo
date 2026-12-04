@@ -98,6 +98,8 @@ const tradeIn = {
       .transform(Number),
   ),
   ...carText,
+  // "I'll send photos later on WhatsApp": lets the lead through with no photos (process.ts) and tells the dealer to expect them.
+  photosLater: given(z.literal("yes").optional()),
   year: given(
     z
       .string()
@@ -211,5 +213,6 @@ export const DETAIL_LABELS: Record<string, string> = {
   contactVia: "Reach by",
   contactWhen: "Best time",
   whatsappOptIn: "WhatsApp updates",
+  photosLater: "Photos to follow on WhatsApp",
   channel: "Came from",
 };
