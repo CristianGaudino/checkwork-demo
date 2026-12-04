@@ -43,7 +43,8 @@ export function pcpEstimate(priceEur: number, depositEur: number, termMonths: nu
 // Where the calculator's term starts for a product: that product's representative example term, so the two show the same figure.
 export const startTerm = (product: FinanceProduct) => (product === "pcp" && FINANCE.pcp ? FINANCE.pcp.termMonths : defaults.termMonths);
 
-// What is wrong with a deposit, or nothing. While it is wrong the calculator shows no monthly figure and the ask is blocked.
+// What is wrong with a deposit, or nothing. While it is wrong the calculator shows no figure and its ask button is disabled, and
+// processLead refuses a finance lead with it, so a deposit changed in the dialog is caught too.
 export function depositError(priceEur: number, depositEur: number, termMonths: number, product: FinanceProduct): string | undefined {
   if (depositEur >= priceEur) return "Deposit must be less than the price.";
   if (product === "pcp" && FINANCE.pcp && !pcpEstimate(priceEur, depositEur, termMonths)) return "Deposit is too high for PCP. Lower it or choose hire purchase.";

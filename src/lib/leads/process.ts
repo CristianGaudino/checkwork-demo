@@ -3,6 +3,8 @@ import { logLead } from "@/lib/log";
 import { isSold } from "@/lib/stock/types";
 import type { Car } from "@/lib/stock/types";
 import { carTitle } from "@/lib/stock/format";
+import { payableEur } from "@/lib/stock/price";
+import { depositError } from "@/lib/finance/finance.config";
 import { buildLeadEmail } from "./email";
 import type { PhotoBucket } from "./bindings";
 import { ALERT_CONSENT, CONSENT, DRIVE_TIME_TAKEN, PHOTO_MIN_ERROR, PHOTO_STORED_MAX_BYTES, PHOTO_TOTAL_ERROR, PHOTO_TOTAL_MAX_BYTES, photoCountError, photoError, photoLimits } from "./constants";
@@ -143,6 +145,15 @@ export async function processLead(fd: FormData, ctx: { ip: string }, deps: Deps)
     if (!car) {
       logLead({ type: input.type, outcome: "invalid" });
       return { status: "failed", kind: "gone" }; // sold, removed or (for a test drive) reserved since the buyer opened the form
+    }
+    // A finance ask on a car: the deposit the dialog sends must work on that car's price, as the calculator's does (#294).
+    if (input.type === "finance" && car.carId) {
+      const full = await deps.getCar(car.carId);
+      const bad = full && depositError(payableEur(full), input.deposit, input.term, input.product ?? "hp");
+      if (bad) {
+        logLead({ type: input.type, outcome: "invalid" });
+        return { status: "invalid", fieldErrors: { deposit: [bad] } };
+      }
     }
     if (await deps.store.exists(input.clientRef)) {
       logLead({ type: input.type, outcome: "duplicate" });

@@ -9,7 +9,7 @@ const row = (label: string) => ROWS.find((r) => r.label === label)!;
 
 describe("compare rows", () => {
   it("compares the monthly estimate the car page gives, lower is better, and none for a sold car", () => {
-    const finance = row("Finance");
+    const finance = row("Hire purchase");
     expect(finance.better).toBe("low");
     expect(finance.text(car({}))).toBe(`€${financeMonthlyEur({ priceEur: 15000 })} a month`);
     expect(finance.text(car({ soldAt: "2026-10-01" }))).toBeUndefined();

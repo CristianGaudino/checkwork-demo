@@ -16,7 +16,7 @@ import type { Mark } from "@/lib/compare/rank";
 import { financeMonthlyEur, payableEur, priceInfo } from "@/lib/stock/price";
 import { carTitle, featureLabel, fmtEur, specRows, carHref } from "@/lib/stock/format";
 import { PRICING } from "@/lib/stock/pricing.config";
-import { FINANCE } from "@/lib/finance/finance.config";
+import { FINANCE, PRODUCT_LABELS } from "@/lib/finance/finance.config";
 import { Mileage } from "@/components/Mileage";
 import { UnitToggle } from "@/components/UnitToggle";
 import { knownKm } from "@/lib/stock/markers";
@@ -40,9 +40,9 @@ export const ROWS: Row[] = [
       // Ranked on what the buyer pays, so an ex. VAT price shows that figure too.
       return p.incVat ? <span className="flex flex-col items-end">{p.headline}<span className="text-meta font-normal text-text-2">{p.incVat}</span></span> : p.headline;
     }, better: "low" },
-  // The car page's own estimate (the calculator's defaults), with the lender's wording under the cards.
+  // The car page's own estimate (the calculator's defaults), its row named hire purchase as the car page says, with the lender's wording under the cards.
   // With no figure, a word on why: a deposit is on it, the price is on request, or the price is outside what the lender covers.
-  { label: "Finance", number: financeMonthlyEur, text: (c) => {
+  { label: PRODUCT_LABELS.hp, number: financeMonthlyEur, text: (c) => {
       const m = financeMonthlyEur(c);
       if (m !== undefined) return `${fmtEur(m)} ${PRICING.labels.perMonth}`;
       if (isSold(c)) return undefined;
@@ -192,7 +192,7 @@ export function CompareCards() {
                 // In a phone's narrow column the label sits over its figure in every row, with the mark at the right of the label, so a
                 // figure never wraps and the rows of the cards line up.
                 <div key={row.label} className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 max-md:flex-col max-md:items-start">
-                  <dt className="text-meta text-text-2">{row.label}</dt>
+                  <dt className="text-meta text-text-2 max-md:pr-8">{row.label}</dt>
                   <dd className="flex flex-wrap items-center justify-end gap-2 text-right max-md:justify-start max-md:text-left">
                     <span className="text-body font-semibold tabular-nums">{row.text(car) ?? "-"}</span>
                     {ranks[ri][ci] && (
