@@ -104,11 +104,12 @@ test("/contact: Something else needs the message text, then ends on the thanks",
   await expect(page.getByRole("heading", { name: "Thanks, we have your message." })).toBeFocused();
 });
 
-test("/service: a service opens the form on its topic, with no message needed", async ({ page }) => {
+test("/service: the form is open on its topic, with no message needed", async ({ page }) => {
   await open(page, "/service");
   await expect(page.getByRole("heading", { level: 1, name: "Service" })).toBeVisible();
-  await expect(page.getByLabel("Name")).toHaveCount(0);
-  await page.getByRole("button", { name: /^Servicing/ }).click();
+  await expect(page.getByRole("group", { name: "What does it need?" })).toBeVisible(); // open on load, at the service questions
+  await expect(page.getByLabel("Name")).toBeHidden(); // the details come after
+  await page.locator("#book").getByText("Service due", { exact: true }).click();
   await expect(page.getByRole("radio", { name: "Service due" })).toBeChecked();
   await next(page);
   await expect(page.getByLabel("Anything else?")).toHaveValue("");
@@ -122,7 +123,7 @@ test("/service: a service opens the form on its topic, with no message needed", 
 
 test("/service: Call me needs a phone number", async ({ page }) => {
   await open(page, "/service");
-  await page.getByRole("button", { name: /^Repairs/ }).click();
+  await page.locator("#book").getByText("Warning light", { exact: true }).click();
   await next(page);
   await page.getByLabel("Name").fill("Test buyer");
   await page.getByLabel("Email", { exact: true }).fill("buyer@example.com");
