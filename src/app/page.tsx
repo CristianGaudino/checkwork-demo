@@ -76,7 +76,7 @@ export default async function Home() {
             </div>
           </div>
           <div className="w-full rounded-card border border-hairline bg-surface p-1 shadow-panel">
-            <HomeSearch makes={search.makes} bodies={search.bodies} models={search.models} />
+            <HomeSearch makes={search.makes} bodies={search.bodies} models={search.models} cars={all?.cars.map((c) => ({ make: c.makeSlug, model: c.modelSlug, body: c.bodySlug, price: c.priceEur }))} />
           </div>
         </div>
       </section>

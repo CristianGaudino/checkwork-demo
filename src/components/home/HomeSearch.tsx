@@ -7,9 +7,12 @@ import { Combobox } from "@/components/Combobox";
 import { PriceRange } from "@/components/PriceRange";
 import { ArrowRightIcon, SearchIcon } from "@/components/stock/icons";
 import { accentButton, card } from "@/components/ui";
+import { showLabel } from "@/lib/stock/format";
 
 type Option = { slug: string; label: string };
-type Props = { makes: Option[]; bodies: Option[]; models: { makeSlug: string; slug: string; label: string }[] };
+// The cars in stock, only what the search filters on (`price` 0 is price on request), so the button can say how many it will show.
+type SearchCar = { make: string; model: string; body?: string; price: number };
+type Props = { makes: Option[]; bodies: Option[]; models: { makeSlug: string; slug: string; label: string }[]; cars?: SearchCar[] };
 
 const tab = "relative inline-flex min-h-11 flex-1 items-center justify-center px-4 sm:flex-none sm:justify-start text-body font-semibold transition-colors";
 const bar = "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-accent";
@@ -18,13 +21,20 @@ const bar = "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-
 // without them it still goes to the stock, with nothing chosen.
 // The mockup's "Find me a car" tab sits beside it. Search sets the height of the box; the Find panel lies over it, so switching tabs
 // never moves the page. The Find panel stays one column at every width: from lg the box is only half the page. On a phone body type is left out (the stock page has it) to keep the box short.
-export function HomeSearch({ makes, bodies, models }: Props) {
+export function HomeSearch({ makes, bodies, models, cars }: Props) {
   const [tabName, setTab] = useState<"search" | "find">("search");
   const [make, setMake] = useState("");
+  const [model, setModel] = useState("");
+  const [body, setBody] = useState("");
   const id = useId();
   // With no make chosen a model name shared by two makes (Fiat 500, Abarth 500) is one choice: the filter is by model slug.
   const shownModels = make ? models.filter((m) => m.makeSlug === make) : [...new Map(models.map((m) => [m.slug, m])).values()];
   const [price, setPrice] = useState<{ min?: number; max?: number }>({});
+  // The same rules as the list: a model counts under the chosen make, and a budget leaves out price on request.
+  const budget = price.min !== undefined || price.max !== undefined;
+  const count = cars?.filter(
+    (c) => (!make || c.make === make) && (!model || c.model === model) && (!body || c.body === body) && (!budget || (c.price > 0 && c.price >= (price.min ?? 0) && c.price <= (price.max ?? Infinity))),
+  ).length;
   // `invisible`, not `hidden`: the search form stays in the flow (so it still sets the height), but is not seen, read or focusable.
   const panel = (t: "search" | "find") => `transition-[opacity,visibility] duration-200 ${tabName === t ? "" : "invisible opacity-0"}`;
 
@@ -49,17 +59,17 @@ export function HomeSearch({ makes, bodies, models }: Props) {
       <div className="relative">
         <div role="tabpanel" id={`${id}-panel-search`} aria-labelledby={`${id}-tab-search`} className={panel("search")}>
           <Form action="/used-cars" className="grid grid-cols-2 gap-x-3 max-[359px]:grid-cols-1 gap-y-3 p-4 sm:grid-cols-3 sm:gap-4">
-            <Select name="make" label="Make" any="Any" value={make} onChange={setMake} options={makes.map((m) => [m.slug, m.label])} />
-            <Select key={make} name="model" label="Model" any="Any" options={shownModels.map((m) => [m.slug, m.label])} />
-            <Select name="body" label="Body type" any="Any" className="hidden sm:flex" options={bodies.map((b) => [b.slug, b.label])} />
+            <Select name="make" label="Make" any="Any" value={make} onChange={(v) => { setMake(v); setModel(""); }} options={makes.map((m) => [m.slug, m.label])} />
+            <Select key={make} name="model" label="Model" any="Any" value={model} onChange={setModel} options={shownModels.map((m) => [m.slug, m.label])} />
+            <Select name="body" label="Body type" any="Any" className="hidden sm:flex" value={body} onChange={setBody} options={bodies.map((b) => [b.slug, b.label])} />
             <div className="col-span-2 min-w-0 max-[359px]:col-span-1 sm:col-span-3">
               <PriceRange label="Price" min={price.min} max={price.max} onCommit={(min, max) => setPrice({ min, max })} />
               {price.min !== undefined && <input type="hidden" name="priceMin" value={price.min} />}
               {price.max !== undefined && <input type="hidden" name="priceMax" value={price.max} />}
             </div>
-            <button type="submit" className={`col-span-2 max-[359px]:col-span-1 flex items-center justify-center gap-2 sm:col-span-3 ${accentButton}`}>
+            <button type="submit" disabled={count === 0} className={`col-span-2 max-[359px]:col-span-1 flex items-center justify-center gap-2 tabular-nums sm:col-span-3 ${accentButton} disabled:bg-hairline disabled:text-text-2`}>
               <SearchIcon className="size-5" />
-              Search cars
+              {count === undefined ? "Search cars" : showLabel(count)}
             </button>
           </Form>
         </div>

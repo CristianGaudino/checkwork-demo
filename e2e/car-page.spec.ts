@@ -152,17 +152,25 @@ test.describe("on a desktop", () => {
 test.describe("a sold car", () => {
   test.skip(!soldInPeriod, SKIP);
 
-  test("reads Sold with no price, no Call Us and a way on to the make", async ({ page, request }) => {
-    const { slug, make, makeSlug, soldAt } = soldInPeriod!;
+  test("reads Sold with no price, no Call Us and a way on to similar cars", async ({ page, request }) => {
+    const { slug, soldAt } = soldInPeriod!;
     await page.goto(`/used-cars/${slug}`);
     const box = buyBox(page);
-    // Sold shows twice: the badge on the photo and the card here. No third pill above the title.
-    await expect(box.getByText("Sold", { exact: true })).toHaveCount(1);
-    const card = (await box.getByText("Sold", { exact: true }).boundingBox())!;
-    expect(card.y).toBeGreaterThan((await page.getByRole("heading", { level: 1 }).boundingBox())!.y);
-    await expect(page.getByRole("main").getByText("Sold", { exact: true })).toHaveCount(2);
-    await expect(box.getByText("This car is no longer for sale.")).toBeVisible();
-    await expect(box.getByRole("link", { name: `See more ${make}` })).toHaveAttribute("href", `/makes/${makeSlug}`);
+    // Sold shows once, on the photo (#298); the card under the title says it in words.
+    await expect(box.getByText("Sold", { exact: true }).filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByRole("main").getByText("Sold", { exact: true }).filter({ visible: true })).toHaveCount(1);
+    const note = (await box.getByText("This car is no longer for sale.").boundingBox())!;
+    expect(note.y).toBeGreaterThan((await page.getByRole("heading", { level: 1 }).boundingBox())!.y);
+    // Similar cars, not the make: it may have none left (#298).
+    await box.getByRole("link", { name: "See similar cars" }).click();
+    await expect(page).toHaveURL(/#similar$/);
+    await expect(page.getByRole("heading", { name: "Similar cars" })).toBeInViewport();
+    // Its alert says Sold, not the price it was.
+    await box.getByRole("button", { name: "Notify me" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Sold", { exact: true })).toBeVisible();
+    expect(await dialog.innerText()).not.toMatch(/€\d/);
+    await dialog.getByRole("button", { name: /close/i }).first().click();
     await expect(box.getByText("Call now")).toHaveCount(0);
     await expect(box.getByRole("button", { name: "Save this car" })).toBeVisible();
     expect(await box.innerText()).not.toMatch(/€\d/);

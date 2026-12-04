@@ -14,6 +14,17 @@ test("a make page shows what we have of it, used and commercial, with the way to
   await expect(page).toHaveURL(/\/used-cars\/kia$/);
 });
 
+// The chip counts what its page shows: Ford's cars and commercials, all on the page (#298).
+test("a home make chip opens a page with as many as its count", async ({ page }) => {
+  await page.goto("/");
+  const chip = page.getByRole("region", { name: "Browse by make" }).getByRole("link", { name: /^Ford/ });
+  const n = Number((await chip.textContent())!.match(/(\d+)$/)![1]);
+  await chip.click();
+  await expect(page).toHaveURL(/\/makes\/ford$/);
+  await expect(page.getByText(new RegExp(`^${n} cars in stock`))).toBeVisible();
+  await expect(page.locator("main article")).toHaveCount(n);
+});
+
 test("a make with none in stock says so, shows what sold and what we have, and offers to find one", async ({ page }) => {
   await page.goto("/makes/audi");
   await expect(page.getByText("No Audi in stock right now.")).toBeVisible();

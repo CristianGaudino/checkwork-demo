@@ -69,7 +69,7 @@ export function runContract(name: string, makeProvider: (cars: Car[], opts: Cloc
     it("filters by make and counts the make facet", async () => {
       const r = await provider().query(q({ make: ["audi"] }));
       expect(r.cars.map((c) => c.id)).toEqual(["103", "102", "101"]);
-      expect(r.facets.make.map((o) => [o.label, o.count])).toEqual([["Audi", 3], ["Ford", 3], ["BMW", 2]]);
+      expect(r.facets.make.map((o) => [o.label, o.count])).toEqual([["Audi", 3], ["BMW", 2], ["Ford", 3]]);
     });
 
     it("looks cars up by slug and by id", async () => {
@@ -142,11 +142,22 @@ export function runContract(name: string, makeProvider: (cars: Car[], opts: Cloc
       expect((await provider().query(q({ q: "AUDI" }))).total).toBe(3);
     });
 
+    it("finds a make by what people call it", async () => {
+      const p = makeProvider(structuredClone([...FIXTURE, car("109", "Volkswagen", "Golf", 2020, 17500), car("110", "Land Rover", "Defender", 2021, 59000), car("111", "Mercedes-Benz", "C-Class", 2019, 24000), car("112", "Chevrolet", "Spark", 2015, 4000)]), clock);
+      const found = async (text: string) => (await p.query(q({ q: text }))).cars.map((c) => c.id).sort();
+      expect(await found("vw")).toEqual(["109"]);
+      expect(await found("VW golf")).toEqual(["109"]);
+      expect(await found("beemer")).toEqual(["104", "105"]);
+      expect(await found("landie")).toEqual(["110"]);
+      expect(await found("merc")).toEqual(["111"]);
+      expect(await found("chevy")).toEqual(["112"]);
+    });
+
     it("keeps filtered-out values in a facet at zero", async () => {
       const r = await provider().query(q({ make: ["ford"], fuel: ["petrol"] }));
       expect(r.cars.map((c) => c.id)).toEqual(["106"]);
-      // Same order as with no filter (most cars in stock first), so the list does not move while filtering; only the counts change.
-      expect(r.facets.make.map((o) => [o.label, o.count])).toEqual([["Audi", 0], ["Ford", 1], ["BMW", 1]]);
+      // Same order as with no filter (A to Z), so the list does not move while filtering; only the counts change.
+      expect(r.facets.make.map((o) => [o.label, o.count])).toEqual([["Audi", 0], ["BMW", 1], ["Ford", 1]]);
       expect(r.facets.make.map((o) => o.label)).toEqual((await provider().query(q({}))).facets.make.map((o) => o.label));
     });
 
@@ -196,7 +207,7 @@ export function runContract(name: string, makeProvider: (cars: Car[], opts: Cloc
         const r = await provider().query(q({ pageSize: 20 }));
         expect(r.cars.map((c) => c.id)).not.toContain("201");
         expect(r.total).toBe(8);
-        expect(r.facets.make.map((o) => o.label)).toEqual(["Audi", "Ford", "BMW"]);
+        expect(r.facets.make.map((o) => o.label)).toEqual(["Audi", "BMW", "Ford"]);
         expect(r.facets.fuel.map((o) => o.label)).not.toContain("Electric");
       });
 
@@ -205,7 +216,7 @@ export function runContract(name: string, makeProvider: (cars: Car[], opts: Cloc
         expect(all).toEqual(["108", "106", "104", "101", "107", "103", "102", "105", "201", "202"]);
         const r = await provider().query(q({ sold: "include", pageSize: 20 }));
         expect(r.total).toBe(10);
-        expect(r.facets.make.map((o) => [o.label, o.count])).toEqual([["Audi", 4], ["Ford", 3], ["BMW", 2], ["Tesla", 1]]);
+        expect(r.facets.make.map((o) => [o.label, o.count])).toEqual([["Audi", 4], ["BMW", 2], ["Ford", 3], ["Tesla", 1]]);
       });
 
       it("lists in-period sold cars only", async () => {
