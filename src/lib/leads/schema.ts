@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { FINANCE } from "@/lib/finance/finance.config";
-import { BAD_DRIVE_DAY, BAD_DRIVE_TIME, BAD_KM, driveDays, driveTimes, phoneError, BAD_REG, CONTACT_ERROR, PHONE_FOR_CONTACT_ERROR, EMAIL_FOR_CONTACT_ERROR, EMPLOYMENT, KM_PATTERN, LIMITS, REG_PATTERN, SOURCING_BODIES, SOURCING_CAR_ERROR } from "./constants";
+import { BAD_DRIVE_DAY, BAD_DRIVE_TIME, BAD_KM, driveDays, driveTimes, phoneError, BAD_REG, CONTACT_ERROR, PHONE_FOR_CONTACT_ERROR, EMAIL_FOR_CONTACT_ERROR, EMPLOYMENT, KM_PATTERN, KM_PER_MILE, LIMITS, REG_PATTERN, SOURCING_BODIES, SOURCING_CAR_ERROR } from "./constants";
 import { DAY } from "../time";
 import { dublinMs } from "@/lib/format";
 import { CHOICES, TOPIC_IDS } from "./contact-topics";
@@ -99,6 +99,7 @@ const tradeIn = {
       .pipe(z.string().regex(KM_PATTERN, BAD_KM))
       .transform(Number),
   ),
+  mileageUnit: given(z.enum(["km", "miles"]).optional()),
   ...carText,
   year: given(
     z
@@ -108,7 +109,13 @@ const tradeIn = {
       .refine((y) => y >= 1900 && y <= nextYear(), { error: () => `Enter a year from 1900 to ${nextYear()}.` })
       .optional(),
   ),
+  warningLights: choice(CHOICES.warningLights.map((o) => o.value)),
+  serviceHistory: choice(CHOICES.serviceHistory.map((o) => o.value)),
+  nctMonth: choice(CHOICES.nctMonth.map((o) => o.value)),
+  keys: choice(CHOICES.keys.map((o) => o.value)),
+  damage: choice(CHOICES.damage.map((o) => o.value)),
 };
+const toKm = (miles: number) => Math.round(miles * KM_PER_MILE);
 
 // D-17: deposit, term and employment. An application is made from a car page, which sends the car's id; the price comes from the car.
 // With PCP on, the type of finance too (none is hire purchase, as before), and a PCP term must be one PCP offers.
@@ -159,7 +166,11 @@ export const leadSchema = z
       // A call or a WhatsApp needs a number to reach, an email needs an address.
       .refine((d) => !(d.contactVia === "call" || d.contactVia === "whatsapp") || Boolean(d.phone), { path: ["phone"], message: PHONE_FOR_CONTACT_ERROR, when: (p) => typeof p.value === "object" && p.value !== null })
       .refine((d) => d.contactVia !== "email" || Boolean(d.email), { path: ["email"], message: EMAIL_FOR_CONTACT_ERROR, when: (p) => typeof p.value === "object" && p.value !== null }),
-    z.object({ type: z.literal("trade_in"), ...contact, ...tradeIn }),
+    // Miles become km here, so everything after (the row, the email, the dashboard) has km; the typed miles are kept beside them.
+    z
+      .object({ type: z.literal("trade_in"), ...contact, ...tradeIn })
+      .refine((d) => d.mileageUnit !== "miles" || typeof d.mileage !== "number" || KM_PATTERN.test(String(toKm(d.mileage))), { path: ["mileage"], message: BAD_KM, when: (p) => typeof p.value === "object" && p.value !== null })
+      .transform(({ mileageUnit, ...d }) => (mileageUnit === "miles" ? { ...d, mileage: toKm(d.mileage), miles: d.mileage } : d)),
     z
       .object({ type: z.literal("finance"), ...contact, ...finance })
       .refine((d) => typeof d.term !== "number" || Boolean((d.product === "pcp" ? FINANCE.pcp?.terms : FINANCE.terms)?.includes(d.term)), { path: ["term"], message: "Choose a term from the list.", when: (p) => typeof p.value === "object" && p.value !== null }),
@@ -198,10 +209,16 @@ export const DETAIL_LABELS: Record<string, string> = {
   intent: "Wants to",
   reg: "Registration",
   mileage: "Mileage",
+  miles: "Typed as",
   make: "Make",
   model: "Model",
   bodyType: "Type of car",
   year: "Year",
+  warningLights: "Warning lights",
+  serviceHistory: "Service history",
+  nctMonth: "NCT due",
+  keys: "Keys",
+  damage: "Accident damage",
   budgetMax: "Budget up to",
   product: "Finance",
   deposit: "Deposit",

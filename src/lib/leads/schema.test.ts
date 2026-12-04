@@ -135,7 +135,7 @@ describe("guided contact", () => {
 describe("trade-in (LED-04, D-14)", () => {
   const sell = { ...base, type: "trade_in", reg: "191-KY-1234", mileage: "120500" };
   const REG = ["Enter the registration as shown on the car."];
-  const KM = ["Enter the mileage in km, numbers only."];
+  const KM = ["Enter the mileage, numbers only."];
   const year = new Date().getUTCFullYear();
 
   it("stores the registration upper case and the mileage as a number; a car of ours is optional", () => {
@@ -169,6 +169,29 @@ describe("trade-in (LED-04, D-14)", () => {
   it("takes an optional make and model up to 60 characters", () => {
     expect(errors({ ...sell, make: "Toyota", model: "a".repeat(60) })).toEqual({});
     expect(errors({ ...sell, model: "a".repeat(61) }).model).toBeDefined();
+  });
+
+  it("turns miles into km and keeps the miles typed; km is the default and is never stored as a unit (#304)", () => {
+    expect(leadSchema.parse({ ...sell, mileage: "100,000", mileageUnit: "miles" })).toMatchObject({ mileage: 160934, miles: 100000 });
+    for (const mileageUnit of [undefined, "", "km"]) {
+      const r = leadSchema.parse({ ...sell, mileageUnit });
+      expect(r, String(mileageUnit)).toMatchObject({ mileage: 120500 });
+      expect(r).not.toHaveProperty("miles");
+      expect(r).not.toHaveProperty("mileageUnit");
+    }
+    expect(errors({ ...sell, mileageUnit: "furlongs" }).mileageUnit).toBeDefined();
+  });
+
+  it("refuses miles that would not fit as km", () => {
+    expect(errors({ ...sell, mileage: "621370", mileageUnit: "miles" })).toEqual({}); // 999,999 km
+    expect(errors({ ...sell, mileage: "621371", mileageUnit: "miles" }).mileage).toEqual(KM);
+  });
+
+  it("takes the condition answers only from their lists, and none is required (#306)", () => {
+    const answers = { warningLights: "engine", serviceHistory: "part", nctMonth: "mar", keys: "2", damage: "repaired" };
+    expect(leadSchema.parse({ ...sell, ...answers })).toMatchObject(answers);
+    expect(errors({ ...sell, warningLights: "", keys: "" })).toEqual({});
+    for (const [k, v] of [["warningLights", "smoke"], ["serviceHistory", "lost"], ["nctMonth", "march"], ["keys", "9"], ["damage", "yes"]]) expect(errors({ ...sell, [k]: v })[k], k).toBeDefined();
   });
 });
 

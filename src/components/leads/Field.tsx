@@ -91,6 +91,24 @@ export function Field({
   );
 }
 
+export const chip = "flex cursor-pointer items-center border border-control bg-card has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-text";
+
+// One question as large taps: radios in a group, so a keyboard and a screen reader get it right. Nothing is required.
+export function Choice({ bind, label, options }: { bind: FieldBinding; label: string; options: readonly { value: string; label: string }[] }) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-meta font-semibold">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <label key={o.value} className={`${chip} min-h-11 rounded-control px-[min(1rem,5vw)] text-body`}>
+            <input type="radio" name={bind.name} value={o.value} checked={bind.value === o.value} onChange={() => bind.onChange(o.value)} className="sr-only" />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 // An onBlur that tidies what was typed (a plate, a mileage). Only a real change is passed on, so leaving an empty box changes nothing.
 export const tidyOnBlur = ({ value, onChange }: FieldBinding, tidy: (v: string) => string) => () => {
   const t = tidy(value);

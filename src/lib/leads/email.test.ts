@@ -67,6 +67,13 @@ describe("buildLeadEmail", () => {
     expect(buildLeadEmail(row, { demo: false, photoPaths: [] }).text).not.toContain("Photo");
   });
 
+  it("lists a trade-in's condition answers as words, one to a line, and the miles it was typed in (#306, #304)", () => {
+    const details = { mileage: 160934, miles: 100000, warningLights: "engine", serviceHistory: "part", nctMonth: "mar", keys: "3", damage: "not-repaired" };
+    const { text } = buildLeadEmail({ ...row, type: "trade_in", details }, { demo: false });
+    expect(text).toContain("Mileage: 160,934 km\n\nTyped as: 100,000 miles");
+    expect(text).toContain("Warning lights: Engine light\n\nService history: Part\n\nNCT due: Mar\n\nKeys: 3 or more\n\nAccident damage: Not repaired");
+  });
+
   it("leaves the car out of the subject and body when the lead has no car", () => {
     const noCar = { ...row, carId: null, carSlug: null, carTitle: null, carPriceEur: null };
     const { subject, text } = buildLeadEmail(noCar, { demo: false });

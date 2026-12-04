@@ -67,7 +67,7 @@ export interface Deps {
 const OK: LeadResult = { status: "ok" };
 const SERVER: LeadResult = { status: "failed", kind: "server" };
 // Only the keys a schema knows are read from the form, so nothing else can reach the row (LED-03).
-const KEYS = ["type", "carId", "clientRef", "sourcePath", "name", "phone", "email", "message", "consent", ...Object.keys(DETAIL_LABELS)];
+const KEYS = ["type", "carId", "clientRef", "sourcePath", "name", "phone", "email", "message", "consent", "mileageUnit", ...Object.keys(DETAIL_LABELS)];
 
 // The one place car fields are set, for every lead type. The car always comes from the provider, never from the form (T-03-07).
 // No carId (sourcing, trade-in, finance from /finance): all four null. Unknown or sold car: null, so the lead is refused (Phase 2 D-05).

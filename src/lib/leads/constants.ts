@@ -77,7 +77,9 @@ export const EMPLOYMENT = { employed: "Employed", self_employed: "Self-employed"
 
 // The trade-in's two required answers, shared so the stepped form can check a step before the server sees it (D-14).
 export const BAD_REG = "Enter the registration as shown on the car.";
-export const BAD_KM = "Enter the mileage in km, numbers only.";
+export const BAD_KM = "Enter the mileage, numbers only.";
+// UK imports show miles: a mileage typed in miles is stored in km (schema.ts), the only unit the dealer sees.
+export const KM_PER_MILE = 1.609344;
 // A plausible plate, Irish or not: letters and digits (both), spaces or hyphens, up to 12. Checked after uppercasing.
 export const REG_PATTERN = /^(?=.*[A-Z])(?=.*\d)[A-Z0-9 -]{2,12}$/;
 export const KM_PATTERN = /^\d{1,6}$/;
