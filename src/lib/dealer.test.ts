@@ -89,5 +89,6 @@ describe("hours and map links", () => {
 it("confirmed facts hold no bracketed placeholder", () => {
   // Flipping DEALER_FACTS_CONFIRMED without the dealer's real facts fails here, as does a legal detail left empty.
   const bracketed = strings([DEALER_ADDRESS, OPENING_HOURS, SERVICES, DEALER_COMPANY]).filter((s) => s.includes("[") || !s.trim());
-  if (DEALER_FACTS_CONFIRMED) expect(bracketed).toEqual([]);  expect(strings({ a: [{ b: "[x]" }] })).toEqual(["[x]"]); // the scan reaches nested values
+  if (DEALER_FACTS_CONFIRMED) expect(bracketed).toEqual([]);
+  expect(strings({ a: [{ b: "[x]" }] })).toEqual(["[x]"]); // the scan reaches nested values
 });
