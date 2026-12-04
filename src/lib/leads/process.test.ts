@@ -315,6 +315,18 @@ describe("processLead bot checks (D-05)", () => {
     expect(mail[0].subject).toBe("[DEMO] Car to buy from a seller"); // no reg in the subject (T-03-29)
   });
 
+  it("stores a mileage typed in miles as km with the miles beside it, and the condition answers as their keys (#304, #306)", async () => {
+    const { deps, rows } = fakeDeps();
+    const toDash = vi.fn(async () => {});
+    deps.toDash = toDash;
+    const fd = enquiryForm({ type: "trade_in", sourcePath: "/sell-your-car", intent: "sell", reg: "191-ky-1234", mileage: "50,000", mileageUnit: "miles", warningLights: "none", keys: "2" });
+    fd.delete("carId");
+    for (let i = 0; i < PHOTO_MIN_COUNT; i++) fd.append("photos", new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], `p${i}.jpg`));
+    expect(await processLead(fd, ctx, deps)).toEqual({ status: "ok" });
+    expect(rows[0].details).toEqual({ intent: "sell", reg: "191-KY-1234", mileage: 80467, miles: 50000, warningLights: "none", keys: "2" });
+    expect(toDash).toHaveBeenCalledWith(expect.objectContaining({ details: rows[0].details }), true); // the dashboard gets km too
+  });
+
   it("a valuation with no photos is refused", async () => {
     const { deps } = fakeDeps();
     const fd = enquiryForm({ type: "trade_in", sourcePath: "/sell-your-car", intent: "sell", reg: "191-ky-1234", mileage: "120500" });

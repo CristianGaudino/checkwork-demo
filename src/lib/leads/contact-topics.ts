@@ -32,6 +32,12 @@ export const CHOICES = {
   urgency: opts(["cant-drive", "Can't be driven"], ["this-week", "This week"], ["next-week", "Next week"], ["no-rush", "No rush"]),
   contactVia: opts(["call", "Call me"], ["whatsapp", "WhatsApp"], ["email", "Email me"]),
   contactWhen: callbackTimes(),
+  // A trade-in's condition (#306): taps, so the dealer gets the same few answers from every seller.
+  warningLights: opts(["none", "None"], ["engine", "Engine light"], ["other", "Another light"]),
+  serviceHistory: opts(["full", "Full"], ["part", "Part"], ["none", "None"]),
+  nctMonth: opts(...["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m) => [m.toLowerCase(), m]), ["unsure", "Not sure"]),
+  keys: opts(["1", "1"], ["2", "2"], ["3", "3 or more"]),
+  damage: opts(["none", "None"], ["repaired", "Repaired"], ["not-repaired", "Not repaired"]),
 } as const;
 export type ChoiceKey = keyof typeof CHOICES;
 // Which urgency answers each topic offers.

@@ -10,18 +10,18 @@ const cars: Demo[] = JSON.parse(readFileSync(join(process.cwd(), "src/lib/stock/
 const live = cars.find((c) => !c.soldAt)!;
 
 test.describe("sell your car and trade-in", () => {
-  test("Trade-in starts with the car you want, optional, and a car page fills it in", async ({ page }) => {
+  // The car you want is an optional field on the last step (#306), so the trade-in is the same four steps as Sell your car.
+  test("Trade-in starts with your car in four steps, and a car page fills in the car you want", async ({ page }) => {
     await page.goto("/trade-in");
     await expect(page.getByRole("heading", { level: 1, name: "Trade in your car" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Progress" }).getByRole("listitem")).toHaveCount(5);
-    await expect(page.getByLabel("The car you want")).toHaveValue("Not chosen yet");
-    await page.getByRole("button", { name: "Next" }).click(); // optional: it moves on with no car
+    await expect(page.getByRole("list", { name: "Progress" }).getByRole("listitem")).toHaveCount(4);
     await expect(page.getByLabel("Registration", { exact: true })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: /The car you want/, includeHidden: true })).toHaveValue("Not chosen yet");
 
     await page.goto(`/used-cars/${live.slug}`);
     await page.getByRole("link", { name: "Trade in your car against this one" }).click();
     await expect(page).toHaveURL(new RegExp(`/trade-in\\?car=${live.slug}$`));
-    await expect(page.getByLabel("The car you want")).toHaveValue(new RegExp(`${live.make} ${live.model}`));
+    await expect(page.getByRole("combobox", { name: /The car you want/, includeHidden: true })).toHaveValue(new RegExp(`${live.make} ${live.model}`));
   });
 
   test("Sell your car needs no car, and points to trade-in for a better price", async ({ page }) => {

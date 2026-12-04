@@ -11,6 +11,7 @@ function show(key: string, value: unknown): string {
   if (key === "employment") return EMPLOYMENT[v as keyof typeof EMPLOYMENT] ?? v;
   if (key === "intent") return v === "sell" ? "Sell the car" : "Trade it in";
   if (key === "mileage") return `${Number(v).toLocaleString("en-IE")} km`;
+  if (key === "miles") return `${Number(v).toLocaleString("en-IE")} miles`;
   if (key === "budgetMax" || key === "deposit") return fmtEur(Number(v));
   return readable(key, v);
 }

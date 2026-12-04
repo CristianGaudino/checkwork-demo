@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { PHOTO_MIN_COUNT, PHOTO_MIN_ERROR } from "../src/lib/leads/constants";
 import { stubTurnstile } from "./turnstile";
+import { leadSentTo } from "./dash-stub";
 
 // Runs only on the local server with fake backends: it must never send a lead to a deployed site.
 test.skip(Boolean(process.env.E2E_BASE_URL), "Lead specs never run against a deployed site");
@@ -344,6 +345,34 @@ test("arriving at the last step sends nothing and shows no errors", async ({ pag
   expect(posts).toEqual([]);
   await expect(page.getByRole("alert").filter({ hasText: "attention" })).toHaveCount(0);
   await expect(page.getByLabel("Name", { exact: true })).not.toBeFocused();
+});
+
+// #306, #304: the condition is a few taps and a note; a mileage in miles reaches the dealer in km.
+test("the condition is answered with taps, and a mileage in miles reaches the dealer as km", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("Registration", { exact: true }).fill("191-KY-1234");
+  await page.getByLabel("Mileage", { exact: true }).fill("50,000");
+  await page.getByRole("radiogroup", { name: "Mileage in" }).getByText("miles", { exact: true }).click();
+  await next(page).click();
+  await expect(page.getByRole("heading", { name: /^Step 2 of 4/ })).toBeVisible();
+  const ask = (q: string, a: string) => page.getByRole("group", { name: q }).getByText(a, { exact: true }).click();
+  await ask("Any warning lights on?", "Engine light");
+  await ask("Service history", "Full");
+  await ask("When is the NCT due?", "Mar");
+  await ask("How many keys?", "2");
+  await ask("Any accident damage?", "None");
+  await expect(page.getByRole("group", { name: "Any accident damage?" }).getByRole("radio", { name: "None" })).toBeChecked();
+  await next(page).click();
+  await addPhotos(page);
+  await next(page).click();
+  await expect(page.getByRole("heading", { name: /^Step 4 of 4/ })).toBeVisible();
+  const name = `Miles seller ${Date.now()}`;
+  await contact(page);
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await send(page).click();
+  await expect(page.getByRole("heading", { name: "Thanks, we have your car details." })).toBeFocused();
+  const { lead } = await leadSentTo(name);
+  expect(lead.details).toMatchObject({ mileage: 80467, miles: 50000, warningLights: "engine", serviceHistory: "full", nctMonth: "mar", keys: "2", damage: "none" });
 });
 
 test("Enter in a field moves to the next step and never sends half the form", async ({ page }) => {
