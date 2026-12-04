@@ -1,6 +1,5 @@
 "use client";
 
-import { UnitToggle } from "@/components/UnitToggle";
 import Link from "next/link";
 import { StateBlock } from "@/components/StateBlock";
 import { Tween } from "@/components/Tween";
@@ -183,8 +182,6 @@ export function StockShell({ query, title, intro, noun, summary, children }: { q
               <div className="lg:hidden">
                 <FilterSheet />
               </div>
-              {/* km or miles for every card on the list: a view, not a filter. */}
-              <UnitToggle className="h-12 max-lg:hidden" />
               <SortControl className="flex" />
               <div className="hidden lg:block">
                 <ViewToggle />

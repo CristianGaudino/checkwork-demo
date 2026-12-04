@@ -5,9 +5,6 @@ import { card, carSlide } from "@/components/ui";
 import { ListingCard } from "@/components/stock/ListingCard";
 import { featureLabel, plainText, plural, specRows, withoutInvitation } from "@/lib/stock/format";
 import { commercialBodyPath } from "@/lib/stock/landing";
-import { FactLabel, FactValue } from "@/components/stock/CarMeta";
-import { UnitToggle } from "@/components/UnitToggle";
-import { knownKm } from "@/lib/stock/markers";
 import { isSold } from "@/lib/stock/types";
 import type { Car } from "@/lib/stock/types";
 
@@ -50,20 +47,17 @@ export function AboutCar({ car }: { car: Car }) {
 export function Specifications({ car }: { car: Car }) {
   return (
     <section>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* With large text on a phone the heading grows less than the text, so the one long word fits. */}
-        <h2 className={`${h2} max-sm:[font-size:clamp(1rem,6.25vw,1.25rem)]`}>Specifications</h2>
-        {(knownKm(car) !== undefined || car.maxSpeedMph !== undefined || car.evRangeKm !== undefined) && <UnitToggle />}
-      </div>
+      {/* With large text on a phone the heading grows less than the text, so the one long word fits. */}
+      <h2 className={`${h2} max-sm:[font-size:clamp(1rem,6.25vw,1.25rem)]`}>Specifications</h2>
       {/* Every other row filled (in pairs from 640px, where two rows sit side by side), so a label is easy to follow to its value. */}
       <dl className={`mt-4 grid grid-cols-1 gap-x-4 ${card} p-2 sm:grid-cols-2`}>
         {specRows(car).map((r) => (
           <div key={r.label} className="flex flex-wrap justify-between gap-x-4 rounded-control px-3 py-2.5 even:bg-row-alt sm:even:bg-transparent sm:[&:nth-child(4n+1)]:bg-row-alt sm:[&:nth-child(4n+2)]:bg-row-alt">
             <dt className="min-w-0 text-text-2">
-              <FactLabel {...r} />
+              {r.label}
             </dt>
             <dd className="ml-auto min-w-0 text-right font-medium [overflow-wrap:anywhere]">
-              <FactValue car={car} {...r} />
+              {r.value}
             </dd>
           </div>
         ))}
