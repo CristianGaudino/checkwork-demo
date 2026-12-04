@@ -1,5 +1,6 @@
 import { MakeLogo } from "@/components/MakeLogo";
 import { SaveButton } from "@/components/saved/SaveButton";
+import { CompareButton } from "@/components/compare/CompareButton";
 import { PhotoCarousel } from "@/components/stock/PhotoCarousel";
 import { SoldBadge } from "@/components/stock/SoldBadge";
 import Link from "next/link";
@@ -32,8 +33,9 @@ export function ListingCard({ car, priority, oneLine = false }: { car: Car; prio
             {marker ?? drop}
           </span>
         )}
-        {/* z-20 and outside the title link: above the carousel and never a card tap. Sold cars keep it. */}
+        {/* z-20 and outside the title link: above the carousel and never a card tap. Sold cars keep the heart; compare is for cars on sale. */}
         <SaveButton id={car.id} label={`Save ${carName(car)}`} variant="card" />
+        {!isSold(car) && <CompareButton id={car.id} label={`Compare ${carName(car)}`} card />}
       </div>
       <div data-card-body className="flex flex-col gap-2 px-1 pb-1 pt-3">
         {/* Narrow cards (the desktop stock grid) stack the price under the name, so a long name keeps the full width. */}

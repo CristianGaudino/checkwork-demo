@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 async function ready(page: Page) {
   await page.waitForFunction(() => Object.keys(document.querySelector("main")!).some((k) => k.startsWith("__reactFiber")));
 }
-// The first n car pages from the list, in order. Compare lives on the car page; the cards carry only the heart.
+// The first n car pages from the list, in order. Compare is on the car page and on each card in the list.
 async function carPaths(page: Page, n: number) {
   await page.goto("/used-cars");
   const hrefs = await page.locator("article h2 a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
@@ -26,20 +26,28 @@ async function openCompare(page: Page, n: number) {
 }
 const cards = (page: Page) => page.getByTestId("compare-card");
 
-test("a card has no compare button, only the heart", async ({ page }) => {
+test("a card in the list has a compare button beside the heart, named for its car, that adds it without opening it", async ({ page }) => {
   await page.goto("/used-cars");
+  await ready(page);
   const card = page.locator("article").first();
-  await expect(card.getByRole("button", { name: /^Compare/ })).toHaveCount(0);
+  const saveName = (await card.getByRole("button", { name: /^Save / }).getAttribute("aria-label"))!;
+  const button = card.getByRole("button", { name: saveName.replace(/^Save/, "Compare"), exact: true }); // named for its car, as the heart is
   await expect(card.getByRole("button", { name: /^Save / })).toHaveCount(1);
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  const box = (await button.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  await button.click();
+  await expect(page).toHaveURL(/\/used-cars$/); // not a card tap
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("region", { name: "Compare cars" }).getByRole("link", { name: "Compare (1)" }).click();
+  await expect(cards(page)).toHaveCount(1);
 });
 
 test("pick two cars on their pages: the compare page has a card each, and a place for a third", async ({ page }) => {
   const [a, b] = await carPaths(page, 2);
   await expect(await compare(page, a)).toHaveAttribute("aria-pressed", "true");
   await compare(page, b);
-  const bar = page.getByRole("region", { name: "Compare cars" });
-  await expect(bar).toContainText("2 of 3 to compare");
-  await bar.getByRole("link", { name: "Compare" }).click();
+  await page.getByRole("region", { name: "Compare cars" }).getByRole("link", { name: "Compare (2)" }).click();
   await expect(page).toHaveURL(/\/compare$/);
   await expect(page.getByRole("heading", { level: 1, name: "Compare cars" })).toBeVisible();
   await expect(cards(page)).toHaveCount(2);
@@ -110,29 +118,7 @@ test("a fourth car is refused and said so, and the list stays at three", async (
   await expect(fourth).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByTestId("toast")).toContainText("You can compare up to three cars.");
   await expect(page.getByTestId("toast")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Compare cars" })).toContainText("3 of 3 to compare");
-});
-
-test("the compare pill folds down to a small button and opens again", async ({ page }) => {
-  const [a] = await carPaths(page, 1);
-  await compare(page, a);
-  const bar = page.getByRole("region", { name: "Compare cars" });
-  await bar.getByRole("button", { name: "Hide" }).click();
-  await expect(bar.getByRole("link", { name: "Compare" })).toHaveCount(0);
-  const show = bar.getByRole("button", { name: "Show compare, 1 of 3" });
-  await expect(show).toBeFocused(); // the button swapped in takes focus
-  await show.click();
-  const hide = bar.getByRole("button", { name: "Hide" });
-  await expect(hide).toBeFocused();
-  await expect(bar).toContainText("1 of 3 to compare");
-  // A later mount takes none: the bar is gone on /compare and back on the car page, with no reload in between.
-  await bar.getByRole("link", { name: "Compare" }).click();
-  await expect(page).toHaveURL(/\/compare/);
-  await ready(page);
-  await cards(page).first().getByRole("heading").getByRole("link").click();
-  await expect(page).toHaveURL(a);
-  await expect(hide).toBeVisible();
-  await expect(hide).not.toBeFocused();
+  await expect(page.getByRole("region", { name: "Compare cars" })).toContainText("Compare (3)");
 });
 
 test("the compare page is empty to start with and not indexed", async ({ page }) => {
@@ -160,9 +146,7 @@ test("on a car page, Compare in the pill opens the list with that car in it", as
   await compare(page, a); // one car picked
   await page.goto(b); // looking at a different car
   await ready(page);
-  const bar = page.getByRole("region", { name: "Compare cars" });
-  await expect(bar).toContainText("1 of 3 to compare");
-  await bar.getByRole("link", { name: "Compare" }).click();
+  await page.getByRole("region", { name: "Compare cars" }).getByRole("link", { name: "Compare (1)" }).click();
   await expect(page).toHaveURL(/\/compare$/);
   await expect(cards(page)).toHaveCount(2); // the one picked, and the one that was open
   await expect(cards(page).nth(0).getByRole("heading").getByRole("link")).toHaveAttribute("href", b); // newest first
@@ -182,6 +166,28 @@ test("each compare card has swipeable photos, like a stock card", async ({ page 
 
 test.describe("desktop pointer", () => {
   test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test("the compare pill folds down to a small button and opens again", async ({ page }) => {
+    const [a] = await carPaths(page, 1);
+    await compare(page, a);
+    const bar = page.getByRole("region", { name: "Compare cars" });
+    await bar.getByRole("button", { name: "Hide" }).click();
+    await expect(bar.getByRole("link", { name: "Compare" })).toHaveCount(0);
+    const show = bar.getByRole("button", { name: "Show compare, 1 of 3" });
+    await expect(show).toBeFocused(); // the button swapped in takes focus
+    await show.click();
+    const hide = bar.getByRole("button", { name: "Hide" });
+    await expect(hide).toBeFocused();
+    await expect(bar).toContainText("1 of 3 to compare");
+    // A later mount takes none: the bar is gone on /compare and back on the car page, with no reload in between.
+    await bar.getByRole("link", { name: "Compare" }).click();
+    await expect(page).toHaveURL(/\/compare/);
+    await ready(page);
+    await cards(page).first().getByRole("heading").getByRole("link").click();
+    await expect(page).toHaveURL(a);
+    await expect(hide).toBeVisible();
+    await expect(hide).not.toBeFocused();
+  });
 
   test("a compare card shows photo arrows on hover and the next one moves the photo", async ({ page }) => {
     await openCompare(page, 2);
@@ -231,4 +237,39 @@ test("the placeholder is about as tall as the compare card that replaces it, and
   const card = (await cards(page).first().boundingBox())!;
   expect(Math.abs(card.height - skeleton.height)).toBeLessThan(8);
   expect(Math.abs(card.y - skeleton.y)).toBeLessThan(8); // the count row and the legend above the cards are held while they load
+});
+
+test("on a phone the compare bar is only a small pill, clear of the car page's call bar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [a] = await carPaths(page, 1);
+  await compare(page, a);
+  const pill = page.getByRole("region", { name: "Compare cars" });
+  await expect(pill).toHaveText("Compare (1)");
+  await expect(pill.getByRole("button")).toHaveCount(0); // no Clear or Hide: Clear all is on /compare
+  expect((await pill.boundingBox())!.height).toBeLessThanOrEqual(48);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const bar = page.locator("[data-sticky-actions]");
+  await expect(bar).not.toHaveClass(/invisible/);
+  await expect(async () => expect((await pill.boundingBox())!.y + (await pill.boundingBox())!.height).toBeLessThanOrEqual((await bar.boundingBox())!.y)).toPass();
+});
+
+test("on a phone /compare shows two cars side by side, their names held at the top, and the third a sideways scroll away", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openCompare(page, 3);
+  await expect(cards(page)).toHaveCount(3);
+  const [one, two, three] = await Promise.all([0, 1, 2].map(async (i) => (await cards(page).nth(i).boundingBox())!));
+  expect(Math.abs(one.y - two.y)).toBeLessThan(2); // one row
+  expect(two.x).toBeGreaterThan(one.x + one.width - 1);
+  expect(two.x + two.width).toBeLessThanOrEqual(390);
+  expect(three.x).toBeGreaterThanOrEqual(390); // off to the right
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); // the cards scroll, not the page
+  // Scrolled down to the figures, the names are still on screen under the header.
+  await cards(page).first().locator("dl > div").filter({ hasText: /^NCT expires/ }).scrollIntoViewIfNeeded();
+  const names = page.locator("[data-compare-names] p");
+  await expect(names.first()).toBeInViewport();
+  await cards(page).nth(2).locator("h2").scrollIntoViewIfNeeded();
+  const third = (await cards(page).nth(2).boundingBox())!;
+  expect(third.x).toBeGreaterThanOrEqual(0);
+  expect(third.x + third.width).toBeLessThanOrEqual(390);
+  await expect(names.nth(2)).toBeInViewport(); // the names followed the cards sideways
 });

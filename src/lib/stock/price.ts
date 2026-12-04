@@ -10,7 +10,7 @@ export type PriceInfo = {
   incVat?: string; // under an ex. VAT price: the same price with VAT on, "€30,258 inc. VAT"
   was?: string; // the earlier price, struck through
   drop?: string; // "Reduced by €500": words, so colour is never the only sign
-  financeFrom?: string; // "Estimate from €312 a month"
+  financeFrom?: string; // "Estimate from €312 a month on hire purchase"
 };
 
 const withVat = (eur: number) => Math.round(eur * (1 + PRICING.vatRatePct / 100));
@@ -34,7 +34,7 @@ export function priceInfo(car: Pick<Car, "priceEur" | "wasPriceEur" | "vat" | "s
     out.drop = `${L.reduced} ${fmtEur(car.wasPriceEur! - car.priceEur)}`;
   }
   const monthly = financeMonthlyEur(car);
-  if (monthly !== undefined) out.financeFrom = `${L.financeFrom} ${fmtEur(monthly)} ${L.perMonth}`;
+  if (monthly !== undefined) out.financeFrom = `${L.financeFrom} ${fmtEur(monthly)} ${L.perMonth} ${L.financeProduct}`;
   return out;
 }
 

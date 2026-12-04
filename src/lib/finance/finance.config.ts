@@ -40,6 +40,15 @@ export function pcpEstimate(priceEur: number, depositEur: number, termMonths: nu
   return finalEur === undefined ? null : pcpQuote(priceEur, depositEur, termMonths, pcpTerms.aprPct, finalEur);
 }
 
+// Where the calculator's term starts for a product: that product's representative example term, so the two show the same figure.
+export const startTerm = (product: FinanceProduct) => (product === "pcp" && FINANCE.pcp ? FINANCE.pcp.termMonths : defaults.termMonths);
+
+// What is wrong with a deposit, or nothing. While it is wrong the calculator shows no monthly figure and the ask is blocked.
+export function depositError(priceEur: number, depositEur: number, termMonths: number, product: FinanceProduct): string | undefined {
+  if (depositEur >= priceEur) return "Deposit must be less than the price.";
+  if (product === "pcp" && FINANCE.pcp && !pcpEstimate(priceEur, depositEur, termMonths)) return "Deposit is too high for PCP. Lower it or choose hire purchase.";
+}
+
 const ESTIMATE = "This is an estimate only, not an approval or an offer of credit.";
 const WARNINGS =
   `${SITE_NAME} acts as a credit intermediary, not a lender. Warning: You will not own the goods until the final payment is made. Warning: If you do not meet the ` +
