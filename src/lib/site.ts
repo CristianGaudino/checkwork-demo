@@ -1,4 +1,4 @@
-﻿export const SITE_URL = "https://www.demo.checkwork.ie"; // the demo domain (wrangler.jsonc routes)
+export const SITE_URL = "https://www.demo.checkwork.ie"; // the demo domain (wrangler.jsonc routes)
 export const SITE_NAME = "Checkwork Motors"; // a made-up dealer
 // Prefix for this site's keys in the visitor's browser storage (saved cars, compare, view). A clone sets its own, so two sites on one browser never share them.
 export const SITE_SLUG = "checkwork-demo";
@@ -43,7 +43,7 @@ export const DEALER_COMPANY = { name: "[Registered company name]", cro: "[CRO nu
 export const DEALER_COMPANY_TEXT = `${DEALER_COMPANY.name}, registered in Ireland, company number ${DEALER_COMPANY.cro}. Registered office: ${DEALER_COMPANY.office}. VAT number ${DEALER_COMPANY.vat}.`;
 export const DEALER_ADDRESS_LINES = [DEALER_ADDRESS.street, DEALER_ADDRESS.town, DEALER_ADDRESS.county, DEALER_ADDRESS.eircode];
 // The address on one line, for reading: the eircode never splits over two lines.
-export const DEALER_ADDRESS_TEXT = DEALER_ADDRESS_LINES.join(", ").replace(/ (\S+)$/, "Â $1");
+export const DEALER_ADDRESS_TEXT = DEALER_ADDRESS_LINES.join(", ").replace(/ (\S+)$/, " $1");
 // "Dublin 12, Co. Dublin": where the dealer is, as the page descriptions say it.
 export const DEALER_LOCATION = `${DEALER_ADDRESS.town}, ${DEALER_ADDRESS.county}`;
 // Confirmed by the dealer, 2026-11-07. 24 hour HH:MM; no opens means closed.
