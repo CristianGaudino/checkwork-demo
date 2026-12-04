@@ -96,9 +96,10 @@ test.describe("filters on a desktop", () => {
   test("Transmission chips sit inside the panel and never overlap", async ({ page }) => {
     await open(page);
     await openGroups(page);
-    const group = page.getByRole("radiogroup", { name: "Transmission" });
-    await group.getByText("Automatic", { exact: true }).click(); // the selected chip is the widest: it has a check
-    const boxes = await group.locator("label").evaluateAll((ls) => ls.map((l) => l.getBoundingClientRect().toJSON()));
+    const group = page.getByRole("group", { name: "Transmission" });
+    await group.getByRole("button", { name: /^Automatic/ }).click(); // the selected chip is the widest: it has a check
+    await expect(group.getByRole("button", { pressed: true })).toHaveCount(1);
+    const boxes = await group.getByRole("button").evaluateAll((ls) => ls.map((l) => l.getBoundingClientRect().toJSON()));
     const panel = (await page.locator("aside").boundingBox())!;
     for (const b of boxes) expect(b.right).toBeLessThanOrEqual(panel.x + panel.width);
     for (let i = 0; i < boxes.length; i++)
@@ -295,11 +296,13 @@ test.describe("filters on a desktop", () => {
     await expect(page.getByTestId("count")).toHaveText(countText(fuel.count));
     await clear();
 
-    const gearbox = page.getByRole("radiogroup", { name: "Transmission" });
-    await gearbox.getByText("Automatic").click();
+    // Transmission works as Body type and Fuel do: chips with counts, no Any; the chosen chip again clears it (#298).
+    const auto = (await chips(page, "Transmission")).find((c) => c.label === "Automatic")!;
+    await chip(page, "Transmission", "Automatic").click();
     await expect(page).toHaveURL(/gearbox=automatic$/);
-    await expect(page.getByRole("radio", { name: "Automatic" })).toBeChecked();
-    await gearbox.getByText("Any").click();
+    await expect(page.getByTestId("count")).toHaveText(countText(auto.count));
+    await expect(page.getByRole("group", { name: "Transmission" }).getByRole("button", { name: "Any" })).toHaveCount(0);
+    await chip(page, "Transmission", "Automatic").click();
     await expect(page).toHaveURL(/\/used-cars$/);
   });
 

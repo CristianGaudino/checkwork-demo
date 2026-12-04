@@ -1,4 +1,4 @@
-import { FUEL_LABELS, GEARBOX_LABELS, onRequest } from "./types";
+import { FUEL_LABELS, GEARBOX_LABELS, isSold, onRequest } from "./types";
 import { knownKm } from "./markers";
 import { PRICING } from "./pricing.config";
 import type { Car, Condition } from "./types";
@@ -18,7 +18,8 @@ export const carHref = (slug: string) => `/used-cars/${slug}`;
 // What a lead dialog shows of a car (CarSummary). Only these fields cross into client components, never the Car (LED-02).
 // The price as words: the figure, or Price on request for a price of 0.
 export const priceLabel = (car: Pick<Car, "priceEur">) => (onRequest(car) ? PRICING.labels.onRequest : fmtEur(car.priceEur));
-export const carSummary = (car: Car) => ({ id: car.id, name: carName(car), title: carTitle(car), variant: car.variant, price: priceLabel(car), photo: car.photos[0]?.src });
+// A sold car's dialog says Sold, never the price it was.
+export const carSummary = (car: Car) => ({ id: car.id, name: carName(car), title: carTitle(car), variant: car.variant, price: isSold(car) ? PRICING.labels.sold : priceLabel(car), photo: car.photos[0]?.src });
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // "2027-07" -> "Jul 2027". Fixed names, not Intl, so the Worker and Node print the same text.
@@ -71,6 +72,8 @@ export const NOUNS: Record<Condition, string> = { used: "car", commercial: "comm
 // "van" -> "vans", "minibus" -> "minibuses": the plural of a count noun or a body type.
 export const plural = (w: string) => (/(s|x|z|ch|sh)$/i.test(w) ? `${w}es` : `${w}s`);
 export const countLabel = (n: number, noun = "car") => (n === 0 ? `No ${plural(noun)}` : n === 1 ? `1 ${noun}` : `${fmtNum(n)} ${plural(noun)}`);
+// The button that opens a list: "Show 12 cars", or "No cars match". The count unknown: "Show cars".
+export const showLabel = (n: number | undefined, noun = "car") => (n === undefined ? `Show ${plural(noun)}` : n === 0 ? `No ${plural(noun)} match` : `Show ${countLabel(n, noun)}`);
 
 // Equipment comes from the dealer's feed in Title Case ("Air Conditioning"); the site writes sentence case ("Air conditioning"). Only
 // plain capitalised words after the first are lowered: acronyms (ABS, DAB) and brand names in KEEP stay as they are.
@@ -102,3 +105,12 @@ export const withoutInvitation = (s: string) => s.replace(/\s*\n\s*(?:call in|bo
 
 // Search ignores case and accents, so "skoda" finds "Škoda" and "citroen" finds "Citroën". The one rule for every search on the site.
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+
+// What people call a make, by its slug, so a search for "vw" or "beemer" finds it. Searched as if part of the make's name. ("merc" needs
+// no entry: it is already in "Mercedes-Benz".)
+export const MAKE_NICKNAMES: Record<string, string> = {
+  volkswagen: "vw",
+  bmw: "beemer bimmer",
+  "land-rover": "landie landy",
+  chevrolet: "chevy",
+};

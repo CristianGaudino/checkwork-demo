@@ -19,9 +19,10 @@ import { longTitle } from "./title";
 const button = `flex w-full items-center justify-center gap-2 ${accentButton}`;
 
 // Server component. A sold car shows no price and no Call Us, and never its sale date (owner instruction, 2026-11-06). A reserved car keeps
-// its price, and offers what a sold one does: more of the make, and a note if it comes back on sale.
+// its price, and offers more of the make and a note if it comes back on sale. A sold one offers the similar cars under it (`similar`: there
+// are some), since its make may have none left, and a note if another comes in.
 // Laid out as the mockup's car page: the title and a heart, the details line, the price, the buttons, the warranty.
-export function BuyBox({ car }: { car: Car }) {
+export function BuyBox({ car, similar = false }: { car: Car; similar?: boolean }) {
   const sold = isSold(car);
   const price = priceInfo(car);
   const marker = rareMarker(car);
@@ -65,14 +66,23 @@ export function BuyBox({ car }: { car: Car }) {
       <div data-testid="action-area" className="flex flex-col gap-3">
         {sold || car.reserved ? (
           <div className={`flex flex-col gap-2 ${card} p-4`}>
-            <p className="text-heading font-semibold">{sold ? "Sold" : "Reserved"}</p>
-            <p className="text-meta text-text-2">
+            {/* A sold car's photo already says Sold. */}
+            {!sold && <p className="text-heading font-semibold">Reserved</p>}
+            <p className={sold ? "text-body" : "text-meta text-text-2"}>
               {sold ? "This car is no longer for sale." : "A deposit has been paid on this car."}
               {!sold && " If it comes back on sale, we can let you know."}
             </p>
-            <Link href={`/makes/${car.makeSlug}`} className={button}>
-              See more {car.make}
-            </Link>
+            {sold ? (
+              similar && (
+                <Link href="#similar" className={button}>
+                  See similar cars
+                </Link>
+              )
+            ) : (
+              <Link href={`/makes/${car.makeSlug}`} className={button}>
+                See more {car.make}
+              </Link>
+            )}
             <StockAlertButton car={carSummary(car)} kind="back-in-stock" />
           </div>
         ) : (

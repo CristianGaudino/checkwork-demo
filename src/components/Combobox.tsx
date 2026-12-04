@@ -4,7 +4,7 @@ import { MakeLogo } from "@/components/MakeLogo";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useMediaQuery } from "@/components/useMediaQuery";
 import { CheckIcon, ChevronDownIcon } from "@/components/stock/icons";
-import { fold } from "@/lib/stock/format";
+import { MAKE_NICKNAMES, fold } from "@/lib/stock/format";
 
 export type ComboOption = { value: string; label: string; logo?: string }; // `logo`: a make slug, shown beside the label
 
@@ -70,7 +70,7 @@ export function Combobox({
   // Typed into only with a mouse and keyboard (owner decision, 2026-11-11): on a phone a list is only picked from, however long, so no
   // keyboard ever rises over it.
   const typeable = fine;
-  const matching = useMemo(() => (typed ? options.filter((o) => fold(o.label).includes(fold(typed))) : options), [options, typed]);
+  const matching = useMemo(() => (typed ? options.filter((o) => fold(`${o.label} ${(o.logo && MAKE_NICKNAMES[o.logo]) ?? ""}`).includes(fold(typed))) : options), [options, typed]);
   // Where typing narrows the list, at most SHOWN_MAX options are drawn at once and the rest are reached by typing. On a phone every option
   // is drawn, since there is no typing to reach the rest.
   const shown = typeable && matching.length > SHOWN_MAX ? matching.slice(0, SHOWN_MAX) : matching;

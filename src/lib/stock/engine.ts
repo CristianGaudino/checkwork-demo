@@ -1,4 +1,4 @@
-import { fold } from "./format";
+import { MAKE_NICKNAMES, fold } from "./format";
 import { searchOptions } from "./search-options";
 import { CONDITIONS, FUEL_LABELS, GEARBOX_LABELS, SOLD_VISIBLE_DAYS, isSold, onRequest } from "./types";
 import type { Car, FacetGroup, FacetOption, SortKey, StockProvider, StockQuery, StockResult } from "./types";
@@ -27,7 +27,7 @@ export function createStockEngine(input: Car[], { now = () => new Date() }: { no
   const bySlug = new Map(cars.map((c) => [c.slug, c]));
   const byId = new Map(cars.map((c) => [c.id, c]));
   // Kept off the Car objects so nothing internal leaks to callers.
-  const searchText = new Map(cars.map((c) => [c.id, fold(`${c.make} ${c.model} ${c.variant ?? ""}`)]));
+  const searchText = new Map(cars.map((c) => [c.id, fold(`${c.make} ${MAKE_NICKNAMES[c.makeSlug] ?? ""} ${c.model} ${c.variant ?? ""}`)]));
 
   // A selected value no car in the list has (a make with none in stock, a car since sold) still shows by name: every car ever listed,
   // then the known makes, and the slug only for a value nobody knows.
@@ -77,7 +77,9 @@ export function createStockEngine(input: Car[], { now = () => new Date() }: { no
       const o = pick(c);
       if (o && matches(c, q, group)) options.get(o.value)!.count++;
     }
-    // Ordered by how many cars the option has in all, not by the count shown: a list that re-sorted on every filter would jump about.
+    // Makes and models A to Z, as people scan for a name. The rest by how many cars the option has in all, not by the count shown: a
+    // list that re-sorted on every filter would jump about.
+    if (group === "make" || group === "model") return [...options.values()].sort((a, b) => a.label.localeCompare(b.label, "en-IE"));
     const total = new Map<string, number>();
     for (const c of universe) {
       const o = pick(c);

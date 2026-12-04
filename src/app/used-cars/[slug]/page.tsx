@@ -58,7 +58,7 @@ export default async function CarPage({ params }: PageProps<"/used-cars/[slug]">
           {(isSold(car) || car.reserved) && <SoldBadge hidden={isSold(car)} reserved={!isSold(car)} className="pointer-events-none absolute left-4 top-4 z-20" />}
         </div>
         <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-6 lg:self-start">
-          <BuyBox car={car} />
+          <BuyBox car={car} similar={similar.length > 0} />
         </div>
         <div className="mt-6 flex flex-col gap-12 lg:col-start-1">
           <AboutCar car={car} />

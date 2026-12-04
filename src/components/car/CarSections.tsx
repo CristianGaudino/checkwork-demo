@@ -114,7 +114,7 @@ const seeAll = (car: Car, by: { body: string } | { make: string }) =>
 export function SimilarCars({ car, cars }: { car: Car; cars: Car[] }) {
   if (!cars.length) return null;
   return (
-    <section>
+    <section id="similar">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
         <h2 className={h2}>Similar cars</h2>
         {/* More of the same kind of car, and more of the same make. */}

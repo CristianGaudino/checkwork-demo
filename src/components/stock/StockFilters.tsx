@@ -4,7 +4,6 @@ import { MakeLogo } from "@/components/MakeLogo";
 import { useEffect, useId, useRef, useState } from "react";
 import { formatKm } from "@/lib/stock/format";
 import { facetRows, toggle, withRange } from "@/lib/stock/query";
-import { GEARBOX_LABELS, GEARBOXES } from "@/lib/stock/types";
 import type { FacetOption, Gearbox, StockQuery } from "@/lib/stock/types";
 import { Combobox } from "@/components/Combobox";
 import { PriceRange } from "@/components/PriceRange";
@@ -81,10 +80,13 @@ function CheckGroup({ title, group, options, defaultOpen }: { title: string; gro
   );
 }
 
-// Body type and Fuel: toggle chips. Selection shows a check as well as the fill, never colour alone.
-function ChipGroup({ title, group, options }: { title: string; group: "body" | "fuel"; options: FacetOption[] }) {
+// Body type, Fuel and Transmission: toggle chips with counts. Selection shows a check as well as the fill, never colour alone.
+// Transmission takes one at a time: a second chip replaces the first, and the chosen one clears it.
+function ChipGroup({ title, group, options }: { title: string; group: "body" | "fuel" | "gearbox"; options: FacetOption[] }) {
   const { query, summary, facets, navigate } = useStock();
-  const selected: string[] = query[group];
+  const selected: string[] = group === "gearbox" ? (query.gearbox ? [query.gearbox] : []) : query[group];
+  const pick = (value: string) =>
+    group === "gearbox" ? navigate({ ...query, gearbox: query.gearbox === value ? undefined : (value as Gearbox), page: 1 }) : navigate(toggle(query, group, value, facets));
   const rows = facetRows(options, selected, summary !== null);
   if (rows.length === 0) return null;
   return (
@@ -98,7 +100,7 @@ function ChipGroup({ title, group, options }: { title: string; group: "body" | "
               type="button"
               aria-pressed={on}
               aria-disabled={row.disabled || undefined}
-              onClick={() => !row.disabled && navigate(toggle(query, group, row.value, facets))}
+              onClick={() => !row.disabled && pick(row.value)}
               className={chip(on, row.disabled)}
             >
               {on && <CheckIcon className="h-4 w-4 shrink-0" />}
@@ -184,33 +186,6 @@ export function SearchBox() {
   );
 }
 
-function Transmission() {
-  const { query, navigate } = useStock();
-  const name = useId();
-  const options: { value: Gearbox | undefined; label: string }[] = [{ value: undefined, label: "Any" }, ...GEARBOXES.map((g) => ({ value: g, label: GEARBOX_LABELS[g] }))];
-  return (
-    <Group title="Transmission" active={query.gearbox !== undefined} role="radiogroup">
-      {/* The same chips as Body Type and Fuel, which wrap: three joined segments did not fit the panel's width. */}
-      <div className="flex flex-wrap gap-2 py-1">
-        {options.map((o) => {
-          const on = query.gearbox === o.value;
-          return (
-            <label key={o.label} className="relative flex">
-              <input type="radio" name={name} value={o.value ?? ""} checked={on} onChange={() => navigate({ ...query, gearbox: o.value, page: 1 })} className="peer sr-only" />
-              <span
-                className={`${chip(on)} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-text`}
-              >
-                {on && <CheckIcon className="h-4 w-4 shrink-0" />}
-                {o.label}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </Group>
-  );
-}
-
 function Row({ title, active, children }: { title: string; active: boolean; children: React.ReactNode }) {
   return (
     <Group title={title} active={active}>
@@ -245,7 +220,7 @@ export function StockFilters({ showSearch = true }: { showSearch?: boolean }) {
       </Row>
       <ChipGroup title="Body type" group="body" options={facets?.body ?? []} />
       <ChipGroup title="Fuel" group="fuel" options={facets?.fuel ?? []} />
-      <Transmission />
+      <ChipGroup title="Transmission" group="gearbox" options={facets?.gearbox ?? []} />
       <Row title="Mileage" active={query.kmMax !== undefined}>
         <SelectField label="Up to" value={query.kmMax} options={withSelected(KMS, query.kmMax).map((v) => ({ value: v, label: formatKm(v) }))} onChange={(kmMax) => set({ kmMax })} />
       </Row>

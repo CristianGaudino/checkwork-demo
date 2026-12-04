@@ -246,7 +246,7 @@ test("the home search moves to the stock without a reload, with the bar along th
   await slow(page, "/used-cars");
   await phases(page);
   await choose(page.getByLabel("Make", { exact: true }), 1); // the first make after Any
-  await page.getByRole("button", { name: "Search cars" }).click();
+  await page.getByRole("button", { name: /^Show \d+ cars?$/ }).click();
   await page.waitForURL(/\/used-cars\?/);
   expect(await seen(page)).toContain("loading");
   expect(new URL(page.url()).searchParams.get("make")).toBeTruthy();
@@ -279,7 +279,7 @@ test("the search forms still send a plain GET without scripts", async ({ browser
   await search.press("Enter");
   await page.waitForURL(/\/test-drive\?q=/);
   await page.goto("/");
-  await page.getByRole("button", { name: "Search cars" }).click();
+  await page.getByRole("button", { name: /^Show \d+ cars?$/ }).click();
   await page.waitForURL(/\/used-cars\?/);
   await context.close();
 });
