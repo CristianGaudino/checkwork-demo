@@ -33,6 +33,7 @@ export default async function TradeInPage({ searchParams }: PageProps<"/trade-in
         </>
       }
       how="Tell us about your car and the one you want, and we come back with a price off it."
+      notes={["The valuation is an estimate until we see the car.","Not sure which car you want yet? We can value yours first."]}
     >
       <LeadPageForm
         form="trade"

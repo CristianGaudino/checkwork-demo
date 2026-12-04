@@ -79,7 +79,11 @@ test("it is a trade-in valuation page that explains itself, in four steps, with 
   // How it works is one line above the form; the photo step itself names the photos.
   await expect(page.getByText("Tell us about your car, send photos, and we call or email with an offer.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Required photos" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Good to know" })).toHaveCount(0);
+  // What a seller must know comes after the form, so the form still starts under the title.
+  const notes = page.getByRole("region", { name: "Good to know" });
+  await expect(notes.getByText("The offer is an estimate until we see the car.")).toBeVisible();
+  const [form, after] = await Promise.all([page.locator("[data-wells]").boundingBox(), notes.boundingBox()]);
+  expect(after!.y).toBeGreaterThan(form!.y + form!.height);
   await expect(page.getByText("Four short steps")).toHaveCount(0);
   await expect(page.getByText("Prefer to talk?")).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Progress" }).getByRole("listitem")).toHaveCount(4);

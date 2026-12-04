@@ -23,6 +23,7 @@ export default async function SellYourCarPage() {
         </>
       }
       how="Tell us about your car, send photos, and we call or email with an offer."
+      notes={["The offer is an estimate until we see the car.","We pay by bank transfer when we collect it."]}
     >
       <LeadPageForm
         form="sell"

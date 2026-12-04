@@ -50,6 +50,7 @@ export default async function TestDrivePage({ searchParams }: PageProps<"/test-d
         </>
       }
       how="Select a car, choose a time and bring your licence. We confirm by phone or email."
+      notes={["A full, valid driving licence is needed.","Bring your insurance details if you have them.","A drive takes about 30 minutes, longer if you want it.","Trading in? Bring the car and we can value it on the day."]}
     >
       <h2 className={subTitle}>Select a car</h2>
       <Form action="/test-drive" role="search" className="relative mt-4 sm:max-w-sm">
