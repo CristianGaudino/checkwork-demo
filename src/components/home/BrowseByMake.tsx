@@ -5,7 +5,7 @@ import type { MakeEntry } from "@/lib/stock/makes";
 import { MakeRows } from "./MakeRows";
 
 // The makes we have, busiest first, with how many: each opens its make page. "All makes" opens the full list, the makes we do not have
-// among them. Two rows that scroll sideways together (MakeRows): the makes alternate
+// among them. Two rows that scroll sideways together (MakeRows) from 640px (one row on a phone, to keep the home page short, #305): the makes alternate
 // between them (first, third, fifth on top), so the busiest lead both, and the pills' own widths stagger the rows. The edges fade.
 export function BrowseByMake({ makes }: { makes: MakeEntry[] }) {
   if (makes.length === 0) return null;
@@ -29,12 +29,17 @@ export function BrowseByMake({ makes }: { makes: MakeEntry[] }) {
       </div>
       <MakeRows
         label="Makes"
-        rows={rows.map((r, i) => (
-          // w-max: each row is as wide as its pills, so both scroll together as one.
-          <ul key={i} className="flex w-max gap-2">
-            {r.map(pill)}
-          </ul>
-        ))}
+        rows={[
+          // w-max: each row is as wide as its pills, so both scroll together as one. The phone's row is its own list: hidden ones are not read.
+          <ul key="phone" className="flex w-max gap-2 sm:hidden">
+            {makes.map(pill)}
+          </ul>,
+          ...rows.map((r, i) => (
+            <ul key={i} className="hidden w-max gap-2 sm:flex">
+              {r.map(pill)}
+            </ul>
+          )),
+        ]}
       />
     </section>
   );

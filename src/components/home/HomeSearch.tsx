@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { Combobox } from "@/components/Combobox";
 import { PriceRange } from "@/components/PriceRange";
-import { ArrowRightIcon, SearchIcon } from "@/components/stock/icons";
-import { accentButton, card } from "@/components/ui";
+import { SearchIcon } from "@/components/stock/icons";
+import { accentButton, card, textLink } from "@/components/ui";
 import { showLabel } from "@/lib/stock/format";
 
 type Option = { slug: string; label: string };
@@ -14,19 +14,13 @@ type Option = { slug: string; label: string };
 type SearchCar = { make: string; model: string; body?: string; price: number };
 type Props = { makes: Option[]; bodies: Option[]; models: { makeSlug: string; slug: string; label: string }[]; cars?: SearchCar[] };
 
-const tab = "relative inline-flex min-h-11 flex-1 items-center justify-center px-4 sm:flex-none sm:justify-start text-body font-semibold transition-colors";
-const bar = "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-accent";
-
 // A GET form (next/form: a client navigation, still a plain GET without scripts): /used-cars reads make, model, body, priceMin and priceMax from the URL (BRW-03). The drop-downs need scripts to pick from;
 // without them it still goes to the stock, with nothing chosen.
-// The mockup's "Find me a car" tab sits beside it. Search sets the height of the box; the Find panel lies over it, so switching tabs
-// never moves the page. The Find panel stays one column at every width: from lg the box is only half the page. On a phone body type is left out (the stock page has it) to keep the box short.
+// Under it, a plain link to Find a car for a car we do not have (#305). On a phone body type is left out (the stock page has it) to keep the box short.
 export function HomeSearch({ makes, bodies, models, cars }: Props) {
-  const [tabName, setTab] = useState<"search" | "find">("search");
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
   const [body, setBody] = useState("");
-  const id = useId();
   // With no make chosen a model name shared by two makes (Fiat 500, Abarth 500) is one choice: the filter is by model slug.
   const shownModels = make ? models.filter((m) => m.makeSlug === make) : [...new Map(models.map((m) => [m.slug, m])).values()];
   const [price, setPrice] = useState<{ min?: number; max?: number }>({});
@@ -35,60 +29,26 @@ export function HomeSearch({ makes, bodies, models, cars }: Props) {
   const count = cars?.filter(
     (c) => (!make || c.make === make) && (!model || c.model === model) && (!body || c.body === body) && (!budget || (c.price > 0 && c.price >= (price.min ?? 0) && c.price <= (price.max ?? Infinity))),
   ).length;
-  // `invisible`, not `hidden`: the search form stays in the flow (so it still sets the height), but is not seen, read or focusable.
-  const panel = (t: "search" | "find") => `transition-[opacity,visibility] duration-200 ${tabName === t ? "" : "invisible opacity-0"}`;
 
   return (
     <div className={`${card} shadow-lift`}>
-      <div role="tablist" aria-label="How to find a car" className="flex flex-wrap border-b border-hairline sm:px-2">
-        {(["search", "find"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            id={`${id}-tab-${t}`}
-            aria-selected={tabName === t}
-            aria-controls={`${id}-panel-${t}`}
-            onClick={() => setTab(t)}
-            className={`${tab} ${tabName === t ? `text-text ${bar}` : "text-text-2 hover:text-text"}`}
-          >
-            {t === "search" ? "Search" : "Find me a car"}
-          </button>
-        ))}
-      </div>
-      <div className="relative">
-        <div role="tabpanel" id={`${id}-panel-search`} aria-labelledby={`${id}-tab-search`} className={panel("search")}>
-          <Form action="/used-cars" className="grid grid-cols-2 gap-x-3 max-[359px]:grid-cols-1 gap-y-3 p-4 sm:grid-cols-3 sm:gap-4">
-            <Select name="make" label="Make" any="Any" value={make} onChange={(v) => { setMake(v); setModel(""); }} options={makes.map((m) => [m.slug, m.label])} />
-            <Select key={make} name="model" label="Model" any="Any" value={model} onChange={setModel} options={shownModels.map((m) => [m.slug, m.label])} />
-            <Select name="body" label="Body type" any="Any" className="hidden sm:flex" value={body} onChange={setBody} options={bodies.map((b) => [b.slug, b.label])} />
-            <div className="col-span-2 min-w-0 max-[359px]:col-span-1 sm:col-span-3">
-              <PriceRange label="Price" min={price.min} max={price.max} onCommit={(min, max) => setPrice({ min, max })} />
-              {price.min !== undefined && <input type="hidden" name="priceMin" value={price.min} />}
-              {price.max !== undefined && <input type="hidden" name="priceMax" value={price.max} />}
-            </div>
-            <button type="submit" disabled={count === 0} className={`col-span-2 max-[359px]:col-span-1 flex items-center justify-center gap-2 tabular-nums sm:col-span-3 ${accentButton} disabled:bg-hairline disabled:text-text-2`}>
-              <SearchIcon className="size-5" />
-              {count === undefined ? "Search cars" : showLabel(count)}
-            </button>
-          </Form>
+      <Form action="/used-cars" className="grid grid-cols-2 gap-x-3 max-[359px]:grid-cols-1 gap-y-3 p-4 sm:grid-cols-3 sm:gap-4">
+        <Select name="make" label="Make" any="Any" value={make} onChange={(v) => { setMake(v); setModel(""); }} options={makes.map((m) => [m.slug, m.label])} />
+        <Select key={make} name="model" label="Model" any="Any" value={model} onChange={setModel} options={shownModels.map((m) => [m.slug, m.label])} />
+        <Select name="body" label="Body type" any="Any" className="hidden sm:flex" value={body} onChange={setBody} options={bodies.map((b) => [b.slug, b.label])} />
+        <div className="col-span-2 min-w-0 max-[359px]:col-span-1 sm:col-span-3">
+          <PriceRange label="Price" min={price.min} max={price.max} onCommit={(min, max) => setPrice({ min, max })} />
+          {price.min !== undefined && <input type="hidden" name="priceMin" value={price.min} />}
+          {price.max !== undefined && <input type="hidden" name="priceMax" value={price.max} />}
         </div>
-        <div
-          role="tabpanel"
-          id={`${id}-panel-find`}
-          aria-labelledby={`${id}-tab-find`}
-          className={`${panel("find")} absolute inset-0 flex flex-col justify-center gap-4 p-4 sm:items-start lg:p-6`}
-        >
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-heading font-semibold">Can&apos;t see the car you want?</p>
-            <p className="text-body text-text-2">Tell us what you&apos;re looking for and we&apos;ll look for it.</p>
-          </div>
-          <Link href="/find-a-car" className={`inline-flex items-center justify-center gap-2 ${accentButton}`}>
-            Find it for me
-            <ArrowRightIcon className="size-5" />
-          </Link>
-        </div>
-      </div>
+        <button type="submit" disabled={count === 0} className={`col-span-2 max-[359px]:col-span-1 flex items-center justify-center gap-2 tabular-nums sm:col-span-3 ${accentButton} disabled:bg-hairline disabled:text-text-2`}>
+          <SearchIcon className="size-5" />
+          {count === undefined ? "Search cars" : showLabel(count)}
+        </button>
+        <Link href="/find-a-car" className={`col-span-2 max-[359px]:col-span-1 sm:col-span-3 justify-self-center -mt-1 text-meta text-text-2 hover:text-text ${textLink}`}>
+          Can&apos;t see it? We&apos;ll find it for you.
+        </Link>
+      </Form>
     </div>
   );
 }

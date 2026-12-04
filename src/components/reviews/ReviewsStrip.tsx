@@ -39,9 +39,9 @@ function ReviewCard({ review }: { review: Review }) {
         <StarRating value={review.rating} size={16} />
         <span className="sr-only">Rated {review.rating} out of 5</span>
       </div>
-      {/* Never altered: the clamp is visual only, the DOM keeps the full text. */}
+      {/* Never altered: the clamp is visual only, the DOM keeps the full text. Shorter on a phone, to keep the home page short. */}
       {review.text && (
-        <p lang={review.languageCode} className="line-clamp-8 text-body [overflow-wrap:anywhere]">
+        <p lang={review.languageCode} className="line-clamp-5 sm:line-clamp-8 text-body [overflow-wrap:anywhere]">
           {review.text}
         </p>
       )}
@@ -75,20 +75,17 @@ function ReviewCard({ review }: { review: Review }) {
 }
 
 // Server component. Nothing renders without reviews: no heading, no gap, no error text (UI-SPEC failure behaviour).
-// `grid`: every review laid out at once (the Reviews page), instead of the home page's moving row.
-// `labelledBy`: the id of a heading already on the page (the Reviews page's h1), so the strip adds no title of its own.
-export function ReviewsStrip({ data, grid = false, labelledBy }: { data: Reviews | null; grid?: boolean; labelledBy?: string }) {
+// id="reviews": /reviews redirects here (next.config.ts).
+export function ReviewsStrip({ data }: { data: Reviews | null }) {
   if (!data?.reviews.length) return null;
   const { rating, count } = data;
   const reviewCount = count === undefined ? "" : `${fmtNum(count)} Google ${count === 1 ? "review" : "reviews"}`;
   return (
-    <section aria-labelledby={labelledBy ?? "reviews-heading"} className="flex flex-col gap-4">
+    <section id="reviews" aria-labelledby="reviews-heading" className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        {!labelledBy && (
-          <h2 id="reviews-heading" className={sectionTitle}>
-            What customers say
-          </h2>
-        )}
+        <h2 id="reviews-heading" className={sectionTitle}>
+          What customers say
+        </h2>
         <p className="text-meta text-text-2">Showing the most relevant reviews from Google Maps.</p>
       </div>
       {rating !== undefined && count !== undefined && (
@@ -111,24 +108,14 @@ export function ReviewsStrip({ data, grid = false, labelledBy }: { data: Reviews
           </div>
         </div>
       )}
-      {grid ? (
-        <ul aria-label="Google reviews" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.reviews.map((r) => (
-            <li key={r.id}>
-              <ReviewCard review={r} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        // Still until the buyer moves it: one card and a bit on a phone, two, then four across (more than three shows).
-        <AutoCarousel label="Google reviews" noun="reviews">
-          {data.reviews.map((r) => (
-            <li key={r.id} className="w-[85%] shrink-0 sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-3rem)/4)]">
-              <ReviewCard review={r} />
-            </li>
-          ))}
-        </AutoCarousel>
-      )}
+      {/* Still until the buyer moves it: one card and a bit on a phone, two, then four across (more than three shows). */}
+      <AutoCarousel label="Google reviews" noun="reviews">
+        {data.reviews.map((r) => (
+          <li key={r.id} className="w-[85%] shrink-0 sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-3rem)/4)]">
+            <ReviewCard review={r} />
+          </li>
+        ))}
+      </AutoCarousel>
       {/* Google requires its review policy to be linked wherever its reviews show. */}
       <a href={POLICY_URI} {...NEW_TAB} className={`${textLink} self-start text-meta`}>
         Google&apos;s review policy

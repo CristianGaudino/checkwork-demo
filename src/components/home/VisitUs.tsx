@@ -5,7 +5,8 @@ import { OpeningHours } from "@/components/OpeningHours";
 import { dealerDirectionsUrl, mapEmbedUrl } from "@/lib/dealer";
 import { DEALER_ADDRESS, DEALER_ADDRESS_TEXT, SITE_NAME } from "@/lib/site";
 
-// Where we are: the address and hours beside the map, with the way there.
+// Where we are: the address and hours beside the map, with the way there. No map on a phone, to keep the home page short and light
+// (#305): Get directions opens the map app.
 export function VisitUs() {
   return (
     <section aria-labelledby="visit-us" className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start">
@@ -17,7 +18,9 @@ export function VisitUs() {
         <OpeningHours />
         <DirectionsButton href={dealerDirectionsUrl()} />
       </div>
-      <MapBox embedUrl={mapEmbedUrl()} title={`Map of ${SITE_NAME}, ${DEALER_ADDRESS.town}`} />
+      <div className="max-sm:hidden">
+        <MapBox media="(min-width: 640px)" embedUrl={mapEmbedUrl()} title={`Map of ${SITE_NAME}, ${DEALER_ADDRESS.town}`} />
+      </div>
     </section>
   );
 }

@@ -30,7 +30,6 @@ const MENU = [
   ["Sell or trade in", "/sell-your-car"],
   ["Trade in your car", "/trade-in"],
   ["Service", "/service"],
-  ["Reviews", "/reviews"],
   ["Questions", "/faq"],
   ["About us", "/about"],
   ["Contact", "/contact"],

@@ -29,7 +29,6 @@ export const PAGE = {
   saved: link("/saved", "Saved cars"),
   service: link("/service", "Service"),
   warranty: link("/warranty", "Warranty"),
-  reviews: link("/reviews", "Reviews"),
   faq: link("/faq", "Questions"),
   about: link("/about", "About", "About us"),
   contact: link("/contact", "Contact"),
@@ -46,7 +45,7 @@ export const HEADER_LINKS = [PAGE.finance, PAGE.sellOrTrade, PAGE.service, PAGE.
 export const MENU_PRIMARY = [PAGE.used, PAGE.commercial, ...HEADER_LINKS];
 export const MENU_GROUPS = [
   { title: "Buying", links: [PAGE.makes, PAGE.findACar, PAGE.testDrive, PAGE.tradeIn, PAGE.warranty, PAGE.compare, PAGE.saved] },
-  { title: "Dealership", links: [PAGE.reviews, PAGE.faq, PAGE.about] },
+  { title: "Dealership", links: [PAGE.faq, PAGE.about] },
 ] as const;
 
 // The footer keeps its own groups, every page under its topic, with the legal pages in its bottom line.
@@ -54,7 +53,7 @@ export const FOOTER_GROUPS = [
   { title: "Cars", links: [PAGE.used, PAGE.commercial, PAGE.makes] },
   { title: "Buying", links: [PAGE.findACar, PAGE.testDrive, PAGE.finance, PAGE.warranty, PAGE.compare, PAGE.saved] },
   { title: "Selling", links: [PAGE.sell, PAGE.tradeIn] },
-  { title: "Dealership", links: [PAGE.service, PAGE.reviews, PAGE.faq, PAGE.about, PAGE.contact] },
+  { title: "Dealership", links: [PAGE.service, PAGE.faq, PAGE.about, PAGE.contact] },
 ] as const;
 export const LEGAL_LINKS = [PAGE.privacy, PAGE.terms];
 
