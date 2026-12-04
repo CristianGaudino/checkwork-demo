@@ -3,7 +3,6 @@ import Link from "next/link";
 import { DEALER_LOCATION, SITE_NAME } from "@/lib/site";
 import { LeadPage } from "@/components/leads/LeadPage";
 import { LeadPageForm } from "@/components/leads/LeadPageForm";
-import { PHOTO_MIN_COUNT, PHOTO_NOTES } from "@/lib/leads/constants";
 import { carChoices } from "@/lib/stock/options";
 
 export const metadata: Metadata = {
@@ -23,15 +22,7 @@ export default async function SellYourCarPage() {
           We buy good cars, and you don&apos;t need to buy one from us. Changing car? <Link href="/trade-in" className="font-medium underline">Trade it in</Link> and we can usually offer more.
         </>
       }
-      how={[
-        { title: "Tell us about your car", text: "Registration, mileage and condition." },
-        {
-          title: "Send photos",
-          text: `At least ${PHOTO_MIN_COUNT} clear photos, including any damage.`,
-          more: PHOTO_NOTES,
-        },
-        { title: "We make you an offer", text: "We call or email with a price.", more: ["The offer is an estimate until we see the car.", "We pay by bank transfer when we collect it."] },
-      ]}
+      how="Tell us about your car, send photos, and we call or email with an offer."
     >
       <LeadPageForm
         form="sell"

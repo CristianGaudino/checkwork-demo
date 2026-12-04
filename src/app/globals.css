@@ -726,10 +726,6 @@ input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabled) {
   cursor: grabbing;
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 35%, transparent), var(--shadow-thumb);
 }
-/* One thumb: the whole bar takes a press, so a tap on the line moves it. */
-.price-range[data-single] {
-  pointer-events: auto;
-}
 .price-range:focus-visible::-webkit-slider-thumb {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
