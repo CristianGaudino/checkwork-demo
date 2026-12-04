@@ -71,6 +71,7 @@ for (const [where, viewport] of [["on a phone", undefined], ["on a computer", { 
       await topic(page, "A car I bought from you");
       await page.getByLabel("Registration").fill("191-KY-1234");
       for (const tap of ["In the last month", "A fault", "Can't be driven"]) await pick(page, tap);
+      await expect(page.getByRole("status").getByRole("link", { name: "+353 1 906 0045" })).toHaveAttribute("href", /^tel:/); // can't be driven: the number at once
       await next(page);
       await finish(page, name);
       expect((await leadSentTo(name)).lead.details).toMatchObject({ topic: "bought", reg: "191-KY-1234", boughtWhen: "month", concern: "fault", urgency: "cant-drive" });
@@ -135,12 +136,26 @@ test("a visit from a tagged Facebook post: the dashboard is told it came from Fa
   expect((await leadSentTo(name)).lead.details).toMatchObject({ channel: "Facebook" });
 });
 
-test("every need has its card, and the WhatsApp opt-in is offered: the site has no plans", async ({ page }) => {
+test("every need has its card, and WhatsApp is offered once, as a way to reach you: the site has no plans", async ({ page }) => {
   await open(page);
   for (const card of ["Buying a car", "Selling or trading in my car", "Finance", "Service or repair", "A car I bought from you", "Something else"]) await expect(page.getByRole("main").getByText(card, { exact: true })).toBeVisible();
   await topic(page, "Buying a car");
   await next(page);
-  await expect(page.getByRole("switch", { name: "Send me updates on WhatsApp" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "How should we reach you?" }).getByText("WhatsApp", { exact: true })).toBeVisible();
+  await page.getByLabel("Phone", { exact: true }).fill("087 123 4567");
+  await expect(page.getByRole("switch", { name: "Send me updates on WhatsApp" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "When is best?" }).getByText("Evening", { exact: true })).toHaveCount(0); // the dealer closes at 6pm
+});
+
+test("the warranty claim: no Warranty concern, no offer to share cars, and the number when the car can't be driven", async ({ page }) => {
+  await open(page, "/warranty");
+  const claim = page.locator("#claim");
+  await expect(claim.getByText("A fault", { exact: true })).toBeVisible();
+  await expect(claim.getByText("Warranty", { exact: true })).toHaveCount(0);
+  await claim.getByText("Can't be driven", { exact: true }).click();
+  await expect(claim.getByRole("status").getByRole("link", { name: "+353 1 906 0045" })).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(claim.getByRole("switch", { name: /^Share the cars you looked at/ })).toHaveCount(0);
 });
 
 test("picking a topic moves on by itself: keys too, and Back keeps the choice", async ({ page }) => {

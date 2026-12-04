@@ -23,25 +23,19 @@ test("every public section answers 200 and is in the footer", async ({ page }) =
   for (const href of ["/finance", "/trade-in", "/test-drive", "/find-a-car", "/service", "/reviews", "/commercial"]) expect(FOOTER_GROUPS.flatMap((g) => g.links).some((l) => l.href === href), href).toBe(true);
 });
 
-test("/service has a call button with the number, WhatsApp, services that open, and no lone number", async ({ page }) => {
+test("/service leads with Book a service, has the call and WhatsApp buttons, the form open, and no lone number", async ({ page }) => {
   await page.goto("/service");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Service");
   await expect(page.getByText("Placeholder details")).toHaveCount(0);
+  await expect(main(page).getByRole("link", { name: "Book a service" })).toHaveAttribute("href", "#book");
   await expect(main(page).getByRole("link", { name: "Call +353 1 906 0045" })).toHaveAttribute("href", TEL);
   await expect(main(page).getByRole("link", { name: /^WhatsApp/ })).toHaveAttribute("href", "https://wa.me/35319060045");
   await expect(main(page).locator("p", { hasText: /^\+353 1 906 0045$/ })).toHaveCount(0); // the number is on the button, not under it
-  for (const s of ["Servicing", "Repairs", "Tyres"]) await expect(main(page).getByRole("button", { name: new RegExp(`^${s}`) })).toHaveAttribute("aria-expanded", "false");
-  await page.waitForFunction(() => Object.keys(document.querySelector("main")!).some((k) => k.startsWith("__reactFiber")));
-  await main(page).getByRole("button", { name: /^Tyres/ }).click();
-  await expect(main(page).getByText("Puncture repair")).toBeVisible();
-  await expect(main(page).getByLabel("Registration")).toBeVisible(); // the form is open beside the checks, on its topic
-  await main(page).getByRole("button", { name: /^Tyres/ }).click();
-  await main(page).getByRole("link", { name: "Book a service" }).click();
-  await expect(main(page).getByRole("button", { name: /^Servicing/ })).toHaveAttribute("aria-expanded", "true"); // the button opens a form
-  await main(page).getByRole("button", { name: /^Servicing/ }).click();
-  await main(page).getByRole("link", { name: "Book a service" }).click(); // a second tap, with #book already in the address
-  await expect(main(page).getByRole("button", { name: /^Servicing/ })).toHaveAttribute("aria-expanded", "true");
+  for (const s of ["Servicing", "Repairs", "Tyres", "Puncture repair"]) await expect(main(page).locator("section", { has: page.getByRole("heading", { name: "What we do" }) }).getByText(s, { exact: true })).toBeVisible();
+  await expect(main(page).getByRole("button", { name: /^(Servicing|Repairs|Tyres)/ })).toHaveCount(0); // nothing to open first
+  await expect(main(page).getByLabel("Registration")).toBeVisible(); // the form is open, on its topic
 });
+
 
 test("/about has the photo on the right on desktop with the hours and directions under it, and no Visit us", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });

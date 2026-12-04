@@ -8,6 +8,7 @@ import { count } from "@/lib/count-client";
 import { readDraft, saveDraft } from "@/lib/leads/draft";
 import { SITE_SLUG } from "@/lib/site";
 import { secondaryButton } from "@/components/ui";
+import { PhoneLink } from "@/components/PhoneLink";
 import { ContactFields, Field, tidyOnBlur } from "./Field";
 import { tidyReg } from "@/lib/reg";
 import type { FieldBinding, FormStep } from "./LeadForm";
@@ -162,14 +163,21 @@ export function GeneralFields({ bind, step, advance, cars = [], fixed }: { bind(
           <>
             {reg}
             <Choice bind={bind("boughtWhen")} label="When did you buy it?" options={CHOICES.boughtWhen} />
-            <Choice bind={bind("concern")} label="What is the concern?" options={CHOICES.concern} />
+            {/* On the warranty page the claim is the warranty already, so it is not offered as a concern. */}
+            <Choice bind={bind("concern")} label="What is the concern?" options={fixed === "bought" ? CHOICES.concern.filter((o) => o.value !== "warranty") : CHOICES.concern} />
             <Choice bind={bind("urgency")} label="How urgent is it?" options={only("urgency", URGENCY_FOR.bought)} />
+            {bind("urgency").value === "cant-drive" && (
+              <p role="status" className="rounded-control bg-info-soft p-4 text-body text-text">
+                Call us now on <PhoneLink />.
+              </p>
+            )}
           </>
         )}
         {topic === "other" && <Field {...bind("message")} label="How can we help?" required multiline maxLength={LIMITS.message} />}
       </div>
       <div hidden={at !== 2} className="enter flex flex-col gap-4">
-        <ContactFields bind={bind} />
+        {/* No WhatsApp updates switch: "How should we reach you?" already offers WhatsApp. */}
+        <ContactFields bind={bind} optIn={false} />
         <Choice bind={bind("contactVia")} label="How should we reach you?" options={CHOICES.contactVia} />
         <Choice bind={bind("contactWhen")} label="When is best?" options={CHOICES.contactWhen} />
         {topic !== "other" && <Field {...bind("message")} label="Anything else?" optional multiline maxLength={LIMITS.message} placeholder={topic === "service" ? "For example, the mileage or what you have noticed" : undefined} />}

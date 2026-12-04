@@ -1,4 +1,5 @@
 import { PRODUCT_LABELS, type FinanceProduct } from "@/lib/finance/finance.config";
+import { OPENING_HOURS } from "@/lib/site";
 
 // The guided contact form (#176): what the buyer needs, a few taps about it, how to reach them. No zod here: the form imports this file,
 // and schema.ts, the dealer's email and the leads list read the same words.
@@ -17,6 +18,10 @@ export const TOPIC_IDS = TOPICS.map((t) => t.id) as [TopicId, ...TopicId[]];
 type Opt = { value: string; label: string };
 const opts = (...pairs: string[][]): Opt[] => pairs.map(([value, label]) => ({ value, label }));
 
+// The callback times the dealer is open for (#299): Evening (after 6pm) only when some day closes later than 6pm.
+export const callbackTimes = (hours: { closes?: string }[] = OPENING_HOURS) =>
+  opts(["morning", "Morning"], ["afternoon", "Afternoon"], ...(hours.some((h) => h.closes && h.closes > "18:00") ? [["evening", "Evening"]] : []));
+
 // The tap questions, by the key they are stored under.
 export const CHOICES = {
   timing: opts(["this-week", "This week"], ["this-month", "This month"], ["looking", "Just looking"]),
@@ -26,7 +31,7 @@ export const CHOICES = {
   concern: opts(["fault", "A fault"], ["paperwork", "Paperwork"], ["warranty", "Warranty"], ["other", "Something else"]),
   urgency: opts(["cant-drive", "Can't be driven"], ["this-week", "This week"], ["next-week", "Next week"], ["no-rush", "No rush"]),
   contactVia: opts(["call", "Call me"], ["whatsapp", "WhatsApp"], ["email", "Email me"]),
-  contactWhen: opts(["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"]),
+  contactWhen: callbackTimes(),
 } as const;
 export type ChoiceKey = keyof typeof CHOICES;
 // Which urgency answers each topic offers.

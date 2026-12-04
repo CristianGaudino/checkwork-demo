@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { submitLead } from "@/app/actions/lead";
 import { CheckIcon } from "@/components/stock/icons";
-import { PHOTO_TOTAL_ERROR, PHOTO_TOTAL_MAX_BYTES, photoLimits } from "@/lib/leads/constants";
+import { PHOTO_TOTAL_ERROR, PHOTO_TOTAL_MAX_BYTES, REPLY_TIME, photoLimits } from "@/lib/leads/constants";
 import { readDraft, readDraftStep, saveDraft } from "@/lib/leads/draft";
 import { visitChannel } from "@/lib/count-client";
 import { journeyOf, noteTradeIn, readNote } from "@/lib/visit-note";
@@ -53,17 +53,19 @@ export function LeadForm({
   prefill,
   steps,
   onDone,
+  share: offerShare = true,
   children,
 }: {
   type: LeadType;
   car?: CarSummary;
   variant: "dialog" | "page";
   submitLabel: string;
-  success: { heading: string; body: string | ((sent: Record<string, string>) => string) }; // a function repeats what was sent (a test drive's day and time)
+  success: { heading: string; body: string | ((sent: Record<string, string>) => string); more?: React.ReactNode }; // a function repeats what was sent (a test drive's day and time)
   back?: { href: string; label: string }; // where the page variant's success button goes
   prefill?: Record<string, string>; // a new object overwrites those fields and keeps the rest (the calculator's deposit and term)
   steps?: FormStep[]; // more than one: guided stages with Back and Next, every step's fields kept in the form
   onDone?(): void; // after each success (an alert button says it is set)
+  share?: boolean; // false: no offer to share the visit (a warranty claim is about a car already bought)
   children: (form: { bind(name: string): FieldBinding; photos: PhotoBinding; step: number; advance(): void }) => React.ReactNode;
 }) {
   const uid = useId();
@@ -290,6 +292,9 @@ export function LeadForm({
               {success.heading}
             </h2>
             <p className="max-w-measure text-body">{typeof success.body === "function" ? success.body(sent) : success.body}</p>
+            {/* When the reply comes. A stock alert is an email when a car changes, not a reply. */}
+            {type !== "alert" && <p className="max-w-measure text-body">{REPLY_TIME}</p>}
+            {success.more}
           </div>
         ) : (
           // A form page with steps puts its progress in a column on the left from 1024px: the stepper's list takes the first column, everything else the second.
@@ -334,7 +339,7 @@ export function LeadForm({
             <div className="flex flex-col gap-4">{children({ bind, step, advance, photos: { id: `${uid}-photos`, error: shown.photos?.[0], photos, onChange: setPhotos, onBusy: setShrinking } })}</div>
             <div hidden={!last}>
               {/* A stock alert is a subscription, not an enquiry: it does not offer the visit. */}
-              {type !== "alert" && <ShareVisit id={`${uid}-share`} on={share} onChange={setShare} />}
+              {type !== "alert" && offerShare && <ShareVisit id={`${uid}-share`} on={share} onChange={setShare} />}
               <ConsentRow {...bind("consent")} alert={type === "alert"} />
             </div>
             {/* Honeypot (D-05): off-screen, not display:none, so bots fill it and people never meet it. */}

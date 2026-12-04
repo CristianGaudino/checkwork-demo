@@ -6,7 +6,9 @@ import { BellIcon, CalendarIcon, CloseIcon, PhoneIcon } from "@/components/stock
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { LIMITS } from "@/lib/leads/constants";
 import { clock12, fmtDay } from "@/lib/format";
-import { DEALER_PHONE, DEALER_TEL } from "@/lib/site";
+import { DEALER_ADDRESS_TEXT, DEALER_PHONE, DEALER_TEL } from "@/lib/site";
+import { directionsUrl } from "@/lib/dealer";
+import { DirectionsButton } from "@/components/DirectionsButton";
 import { ContactFields, Field } from "./Field";
 import { DriveFields } from "./DriveFields";
 import { LeadForm } from "./LeadForm";
@@ -134,7 +136,17 @@ export function TestDriveForm({ car }: { car: CarSummary }) {
       car={car}
       variant="dialog"
       submitLabel="Request test drive"
-      success={{ heading: "Thanks, we have your request.", body: (v) => `We'll confirm your test drive in the ${car.name} on ${fmtDay(v.driveDate)} at ${clock12(v.driveTime)} by phone or email.` }}
+      success={{
+        heading: "Thanks, we have your request.",
+        body: (v) => `We'll confirm your test drive in the ${car.name} on ${fmtDay(v.driveDate)} at ${clock12(v.driveTime)} by phone or email.`,
+        // Where to come: the address and the route. By address: the Google place ID is a server setting, so dealerDirectionsUrl() is not here.
+        more: (
+          <>
+            <p className="max-w-measure text-body">{DEALER_ADDRESS_TEXT}</p>
+            <DirectionsButton href={directionsUrl()} />
+          </>
+        ),
+      }}
     >
       {({ bind }) => (
         <>
