@@ -22,41 +22,22 @@ test("title, one h1 and a search that lands on used cars", async ({ page }) => {
   expect(new URL(page.url()).searchParams.get("make")).toBe(newest.make.toLowerCase().replaceAll(" ", "-"));
 });
 
-test("picking a make narrows the model list, and the Find me a car tab links to the form page", async ({ page }) => {
+test("picking a make narrows the model list, and a plain link under the search goes to Find a car", async ({ page }) => {
   await page.goto("/");
   await page.waitForFunction(() => Object.keys(document.querySelector("main")!).some((k) => k.startsWith("__reactFiber")));
   const model = page.getByLabel("Model", { exact: true });
   const all = (await optionLabels(model)).length;
   await choose(page.getByLabel("Make", { exact: true }), newest.make);
   expect((await optionLabels(model)).length).toBeLessThan(all);
-  await page.getByRole("tab", { name: "Find me a car" }).click();
-  await expect(page.getByRole("link", { name: "Find it for me" })).toHaveAttribute("href", "/find-a-car");
-  await expect(page.getByLabel("Make", { exact: true })).toBeHidden();
+  await expect(page.getByRole("tab")).toHaveCount(0); // one search, no tabs (#305)
+  await expect(page.getByRole("link", { name: "Can't see it? We'll find it for you." })).toHaveAttribute("href", "/find-a-car");
 });
 
-test("the Find me a car tab fits inside the search box and the page does not move between them", async ({ page }) => {
-  // A phone, and a desktop where the box is half the page (the panel once squeezed to a word a line and spilled out of it).
-  for (const width of [412, 1024, 1343]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
-    await page.waitForFunction(() => Object.keys(document.querySelector("main")!).some((k) => k.startsWith("__reactFiber")));
-    const box = page.getByRole("tablist").locator("xpath=..");
-    const before = (await box.boundingBox())!;
-    await page.getByRole("tab", { name: "Find me a car" }).click();
-    const panel = page.getByRole("tabpanel", { name: "Find me a car" });
-    await expect(panel).toBeVisible();
-    const after = (await box.boundingBox())!;
-    expect(after.height).toBe(before.height);
-    const p = (await panel.boundingBox())!;
-    const heading = panel.getByText("Can't see the car you want?");
-    for (const part of [panel.getByRole("link", { name: "Find it for me" }), heading]) {
-      const b = (await part.boundingBox())!;
-      expect(b.y).toBeGreaterThanOrEqual(p.y);
-      expect(b.y + b.height).toBeLessThanOrEqual(p.y + p.height);
-      expect(b.x + b.width).toBeLessThanOrEqual(p.x + p.width);
-    }
-    expect((await heading.boundingBox())!.width).toBeGreaterThan(200); // a line, not a word
-  }
+test("the hero has three calls to action: Estimate finance, the search and Find a car", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.locator("main section").first();
+  await expect(hero.getByRole("link")).toHaveText(["Estimate finance", "Can't see it? We'll find it for you."]);
+  await expect(hero.getByRole("button", { name: /^Show \d+ cars$/ })).toHaveCount(1);
 });
 
 // Typing into a drop-down is for a mouse and keyboard: a phone only picks (no keyboard rises over the list).
@@ -176,7 +157,7 @@ test.describe("desktop pointer", () => {
 // Tailwind's active:scale-* sets the scale property; a transition that only lists transform makes the press snap (#45).
 test("press feedback eases scale, and header links are 44px tall", async ({ page }) => {
   await page.goto("/");
-  for (const el of [page.getByRole("button", { name: /^Show \d+ cars$/ }), page.getByRole("main").getByRole("link", { name: "Browse stock" })]) {
+  for (const el of [page.getByRole("button", { name: /^Show \d+ cars$/ }), page.getByRole("main").getByRole("link", { name: "Estimate finance" })]) {
     await expect(el).toHaveCSS("transition-property", /\bscale\b/);
   }
   // A card never scales on press: on iOS that cancelled the photo swipe inside it (#44). Its body lightens instead.
@@ -274,9 +255,10 @@ test("browse by make comes before browse by type, and both link into the stock",
 
 test("browse by make: only the makes in stock, each with its count, busiest first", async ({ page }) => {
   await page.goto("/");
-  // Two rows that scroll together, the makes alternating between them. A make we do not have is left to the Makes page.
+  // One row on a phone (#305), two from 640px that scroll together, the makes alternating between them. A make we do not have is left
+  // to the Makes page.
   const rows = page.getByRole("region", { name: "Browse by make" }).getByRole("list");
-  await expect(rows).toHaveCount(2);
+  await expect(rows).toHaveCount(1);
   const all: string[] = [];
   for (const row of await rows.all()) {
     const labels = (await row.getByRole("listitem").allTextContents()).map((t) => t.trim());
@@ -288,11 +270,18 @@ test("browse by make: only the makes in stock, each with its count, busiest firs
   expect(all.some((l) => l.startsWith("Audi"))).toBe(false); // popular, never stocked in the demo
 });
 
-test("visit us has the address, the hours and the way there", async ({ page }) => {
+test("visit us: the address and the way there on a phone, the hours and the map from 640px", async ({ page }) => {
+  await page.route("https://maps.google.com/**", (route) => route.fulfill({ status: 200, body: "" }));
   await page.goto("/");
   const visit = page.getByRole("region", { name: "Visit us" });
-  await expect(visit.getByRole("heading", { name: "Opening hours" })).toBeVisible();
+  await expect(visit.locator("address")).toBeVisible();
   await expect(visit.getByRole("link", { name: /Get directions/i })).toBeVisible();
+  await expect(visit.getByRole("heading", { name: "Opening hours" })).toBeHidden();
+  await expect(visit.locator("iframe")).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(visit.getByRole("heading", { name: "Opening hours" })).toBeVisible();
+  await expect(visit.locator("iframe")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Browse by make" }).getByRole("list")).toHaveCount(2);
 });
 
 test("the make chips show the maker's logo, and it loads", async ({ page }) => {
