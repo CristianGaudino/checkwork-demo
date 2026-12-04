@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { PHOTO_MIN_COUNT, PHOTO_MIN_ERROR, photoOpenError } from "../src/lib/leads/constants";
-import { DEALER_PHONE } from "../src/lib/site";
+import { PHOTO_MIN_COUNT, PHOTO_MIN_ERROR } from "../src/lib/leads/constants";
 import { stubTurnstile } from "./turnstile";
 
 // Runs only on the local server with fake backends: it must never send a lead to a deployed site.
@@ -91,7 +90,7 @@ test("it is a trade-in valuation page that explains itself, in four steps, with 
   // The three steps sit open, with the notes under the step they belong to: nothing to tap, and no column of tips beside the form.
   const how = page.locator("ol", { hasText: "Send photos" });
   await expect(how.locator("details")).toHaveCount(0);
-  await expect(how.getByText(new RegExp(`The ${PHOTO_MIN_COUNT} we need: Front.*Interior back\.$`))).toBeVisible(); // the angles in one line, not one each
+  await expect(how.getByText(new RegExp(`The ${PHOTO_MIN_COUNT} we need: Front.*Passenger's side\.$`))).toBeVisible(); // the angles in one line, not one each
   await expect(how.getByText("Include photos of any damage, even small marks.")).toBeVisible();
   await expect(how.getByText("The offer is an estimate until we see the car.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Required photos" })).toHaveCount(0);
@@ -240,7 +239,7 @@ test("a GIF is refused by name and the rest of the batch is kept", async ({ page
   await toStep(page, 3);
   const buffer = await jpeg(page);
   await picker(page).setInputFiles([...files(buffer, 1), { name: "old-car.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") }]);
-  await expect(page.getByText("old-car.gif isn't a photo we can use. Use a JPEG, PNG or WebP under 15 MB.")).toBeVisible();
+  await expect(page.getByText("old-car.gif isn't a photo we can use. Use a JPEG, PNG, WebP or HEIC under 15 MB.")).toBeVisible();
   await expect(tiles(page)).toHaveCount(1);
 });
 
@@ -258,7 +257,7 @@ test("a photo still over 4 MB after shrinking is refused by name", async ({ page
   await open(page);
   await toStep(page, 3);
   await picker(page).setInputFiles(files(await jpeg(page), 1));
-  await expect(page.getByText("car-1.jpg isn't a photo we can use. Use a JPEG, PNG or WebP under 15 MB.")).toBeVisible();
+  await expect(page.getByText("car-1.jpg isn't a photo we can use. Use a JPEG, PNG, WebP or HEIC under 15 MB.")).toBeVisible();
   await expect(tiles(page)).toHaveCount(0);
 });
 
@@ -286,22 +285,6 @@ test("the photo step fits a 320px screen", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
-test("no photos to hand: sending them later on WhatsApp lets the buyer on and sends the valuation (#292)", async ({ page }) => {
-  await open(page);
-  await toStep(page, 3);
-  await next(page).click();
-  await expect(page.locator("p", { hasText: PHOTO_MIN_ERROR })).toBeVisible();
-  const later = page.getByRole("checkbox", { name: /^I'll send photos later on WhatsApp/ });
-  await expect(page.getByRole("link", { name: `${DEALER_PHONE} (opens WhatsApp)`, exact: true })).toBeVisible(); // the number sits right under the photo error
-  await later.check();
-  await expect(page.locator("p", { hasText: PHOTO_MIN_ERROR })).toHaveCount(0);
-  await next(page).click();
-  await expect(page.getByRole("heading", { name: /^Step 4 of 4/ })).toBeVisible();
-  await contact(page);
-  await send(page).click();
-  await expect(page.getByRole("heading", { name: "Thanks, we have your car details." })).toBeFocused();
-});
-
 test("a reload reopens at the step the buyer was on, but never past the photos it cannot keep (#292)", async ({ page }) => {
   await open(page);
   await toStep(page, 4);
@@ -314,15 +297,14 @@ test("a reload reopens at the step the buyer was on, but never past the photos i
   await expect(page.getByLabel("Registration", { exact: true })).toHaveValue("191-KY-1234");
 });
 
-test("a HEIC the browser cannot open says how to send it instead (#292)", async ({ page }) => {
+test("an iPhone HEIC photo is turned into a JPEG on a browser that cannot open one; a broken file is refused", async ({ page }) => {
   await open(page);
   await toStep(page, 3);
+  await picker(page).setInputFiles("e2e/fixtures/colors.heic"); // a 499-byte test image from libheif
+  await expect(tiles(page)).toHaveCount(1, { timeout: 20_000 }); // the decoder loads on first use
   await picker(page).setInputFiles([{ name: "IMG_0001.HEIC", mimeType: "image/heic", buffer: Buffer.from("not a photo") }]);
-  await expect(page.getByText(photoOpenError("IMG_0001.HEIC"))).toBeVisible();
-  await expect(tiles(page)).toHaveCount(0);
-  // A broken JPEG is not blamed on HEIC.
-  await picker(page).setInputFiles([{ name: "broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a photo") }]);
-  await expect(page.getByText("broken.jpg isn't a photo we can use. Use a JPEG, PNG or WebP under 15 MB.")).toBeVisible();
+  await expect(page.getByText("IMG_0001.HEIC isn't a photo we can use. Use a JPEG, PNG, WebP or HEIC under 15 MB.")).toBeVisible();
+  await expect(tiles(page)).toHaveCount(1);
 });
 
 test("on a phone the photo slots are two across and all the same height (#292)", async ({ page }) => {

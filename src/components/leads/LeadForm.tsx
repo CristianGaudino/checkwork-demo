@@ -124,7 +124,7 @@ export function LeadForm({
   };
   // The photos error is not stored away: it shows only while the photos are still too few or too big, so adding photos clears it.
   const photosTotal = photos.reduce((n, p) => n + p.size, 0);
-  const shown = errors.photos && photos.length >= (photoLimits(type, values.photosLater)?.min ?? 0) && photosTotal <= PHOTO_TOTAL_MAX_BYTES ? Object.fromEntries(Object.entries(errors).filter(([k]) => k !== "photos")) : errors;
+  const shown = errors.photos && photos.length >= (photoLimits(type)?.min ?? 0) && photosTotal <= PHOTO_TOTAL_MAX_BYTES ? Object.fromEntries(Object.entries(errors).filter(([k]) => k !== "photos")) : errors;
 
   useEffect(() => {
     if (done) heading.current?.focus();

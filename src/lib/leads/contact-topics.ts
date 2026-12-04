@@ -47,7 +47,7 @@ const plain = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s.toLowerCase());
 // The words for a stored value, for the dealer's email and the lead's text.
 export function readable(key: string, value: string): string {
   if (key === "topic") return TOPICS.find((t) => t.id === value)?.label ?? value;
-  if (key === "whatsappOptIn" || key === "photosLater") return "Yes"; // both are only ever "yes"
+  if (key === "whatsappOptIn") return "Yes";
   if (key === "product") return PRODUCT_LABELS[value as FinanceProduct] ?? value;
   return key in CHOICES ? (word(key as ChoiceKey, value) ?? value) : value;
 }

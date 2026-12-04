@@ -8,6 +8,7 @@ const ANALYTICS_REPORT = "https://cloudflareinsights.com";
 const CSP = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} ${TURNSTILE} ${ANALYTICS_SCRIPT}`,
+  "worker-src 'self' blob:", // the HEIC decoder runs in a worker it starts from a blob (downscale.ts)
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://lh3.googleusercontent.com", // lh3: Google review photos
   "font-src 'self' data:",

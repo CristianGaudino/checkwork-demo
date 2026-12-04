@@ -12,9 +12,8 @@ import {
   PHOTO_TYPES,
   photoCountError,
   photoError,
-  photoOpenError,
 } from "@/lib/leads/constants";
-import { downscale } from "./downscale";
+import { downscale, isHeic } from "./downscale";
 import type { PhotoBinding } from "./LeadForm";
 import { glass, press } from "@/components/ui";
 
@@ -53,15 +52,14 @@ export function PhotoPicker({ id, error, photos, onChange, onBusy, slots = [], m
     const added: Blob[] = [];
     let total = size(photos);
     for (const file of picked.slice(0, Math.max(room, 0))) {
-      // A HEIC is tried too: Safari can open one, and then it is shrunk to a JPEG like any other.
-      const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
-      if ((!PHOTO_TYPES.includes(file.type) && !heic) || file.size > PHOTO_MAX_MB * 1024 * 1024) {
+      // A HEIC (an iPhone photo) is opened too, and shrunk to a JPEG like any other (downscale.ts).
+      if ((!PHOTO_TYPES.includes(file.type) && !isHeic(file)) || file.size > PHOTO_MAX_MB * 1024 * 1024) {
         refused.add(photoError(file.name));
         continue;
       }
       // A photo the phone cannot open or shrink, or that is still over the server's cap, is refused: the original is never sent.
       const photo = await downscale(file).then((d) => d.blob, () => null);
-      if (!photo) refused.add(heic ? photoOpenError(file.name) : photoError(file.name)); // only a HEIC is blamed on HEIC
+      if (!photo) refused.add(photoError(file.name));
       else if (photo.size > PHOTO_STORED_MAX_BYTES) refused.add(photoError(file.name));
       else if (total + photo.size > PHOTO_TOTAL_MAX_BYTES) refused.add(PHOTO_TOTAL_ERROR);
       else {
@@ -97,7 +95,7 @@ export function PhotoPicker({ id, error, photos, onChange, onBusy, slots = [], m
         Photos<span className="font-normal text-text-2">{min ? ` (at least ${min})` : " (optional)"}</span>
       </legend>
       <p id={helperId} className="text-meta text-text-2">
-        {min ? `${photos.length} of ${min} needed. More is better. ` : ""}Up to {max} photos. JPEG, PNG or WebP, {PHOTO_MAX_MB} MB each.
+        {min ? `${photos.length} of ${min} needed. More is better. ` : ""}Up to {max} photos. JPEG, PNG, WebP or HEIC, {PHOTO_MAX_MB} MB each.
       </p>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {photos.map((photo, i) => {
@@ -158,7 +156,7 @@ export function PhotoPicker({ id, error, photos, onChange, onBusy, slots = [], m
             name="photos"
             type="file"
             multiple
-            accept={PHOTO_TYPES.join(",")}
+            accept={[...PHOTO_TYPES, "image/heic", "image/heif", ".heic", ".heif"].join(",")}
             disabled={busy}
             aria-invalid={error ? true : undefined}
             aria-describedby={[helperId, errorId].filter(Boolean).join(" ")}

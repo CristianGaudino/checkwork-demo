@@ -123,7 +123,7 @@ export async function processLead(fd: FormData, ctx: { ip: string }, deps: Deps)
     }
     const parsed = leadSchema.safeParse(raw);
     // Other lead types ignore photos. Checked with the fields, so a bad photo never spends the Turnstile token.
-    const limits = photoLimits(raw.type ?? "", raw.photosLater);
+    const limits = photoLimits(raw.type ?? "");
     const checked = limits ? await checkPhotos(fd.getAll("photos").filter((v) => typeof v !== "string"), limits) : { photos: [] };
     if (!parsed.success || "error" in checked) {
       logLead({ type: Object.hasOwn(TYPE_LABELS, raw.type ?? "") ? (raw.type as LeadType) : "n/a", outcome: "invalid" });

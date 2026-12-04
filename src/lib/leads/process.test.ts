@@ -315,27 +315,11 @@ describe("processLead bot checks (D-05)", () => {
     expect(mail[0].subject).toBe("[DEMO] Car to buy from a seller"); // no reg in the subject (T-03-29)
   });
 
-  it("a valuation with no photos is refused, unless the seller will send them later on WhatsApp, and then the lead says so (#292)", async () => {
-    const { deps, rows, mail } = fakeDeps();
-    const form = (later?: string) => {
-      const fd = enquiryForm({ type: "trade_in", sourcePath: "/sell-your-car", intent: "sell", reg: "191-ky-1234", mileage: "120500", ...(later !== undefined && { photosLater: later }) });
-      fd.delete("carId");
-      return fd;
-    };
-    expect(await processLead(form(), ctx, deps)).toEqual({ status: "invalid", fieldErrors: { photos: [PHOTO_MIN_ERROR] } });
-    expect(await processLead(form("no"), ctx, deps)).toMatchObject({ status: "invalid", fieldErrors: { photos: [PHOTO_MIN_ERROR] } }); // only "yes" counts
-    expect(await processLead(form("yes"), ctx, deps)).toEqual({ status: "ok" });
-    expect(rows[0].details).toMatchObject({ photosLater: "yes" });
-    expect(rows[0].photoKeys).toEqual([]);
-    expect(mail[0].text).toContain("Photos to follow on WhatsApp: Yes");
-  });
-
-  it("the send-later answer is a trade-in's only: it never lowers another type's photo rules", async () => {
+  it("a valuation with no photos is refused", async () => {
     const { deps } = fakeDeps();
-    const fd = enquiryForm({ type: "sourcing", sourcePath: "/find-a-car", make: "Audi", message: "Any A4", photosLater: "yes" });
+    const fd = enquiryForm({ type: "trade_in", sourcePath: "/sell-your-car", intent: "sell", reg: "191-ky-1234", mileage: "120500" });
     fd.delete("carId");
-    for (let i = 0; i < 7; i++) fd.append("photos", new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], `p${i}.jpg`));
-    expect(await processLead(fd, ctx, deps)).toMatchObject({ status: "invalid", fieldErrors: { photos: ["You can add up to 6 photos."] } });
+    expect(await processLead(fd, ctx, deps)).toEqual({ status: "invalid", fieldErrors: { photos: [PHOTO_MIN_ERROR] } });
   });
 
   it("a valuation that names one of our cars is a trade-in against it, whichever page it came from", async () => {

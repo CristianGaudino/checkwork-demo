@@ -59,9 +59,8 @@ describe("where a stepped form reopens", () => {
     expect(resumeStep(1, TRADE_IN_STEPS, typed)).toBe(1);
     expect(resumeStep(3, TRADE_IN_STEPS, typed)).toBe(2);
   });
-  it("past the photo step when the photos are coming on WhatsApp, and never past the last step", () => {
-    expect(resumeStep(3, TRADE_IN_STEPS, { ...typed, photosLater: "yes" })).toBe(3);
-    expect(resumeStep(9, TRADE_IN_STEPS, { ...typed, photosLater: "yes" })).toBe(3);
+  it("never past the photo step, however far the stored step says", () => {
+    expect(resumeStep(9, TRADE_IN_STEPS, typed)).toBe(2);
     expect(resumeStep(0, TRADE_IN_STEPS, typed)).toBe(0);
   });
 });

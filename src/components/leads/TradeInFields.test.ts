@@ -41,9 +41,6 @@ describe("trade-in photos step", () => {
     expect(photos({ photos: PHOTO_MIN_COUNT, values: {} })).toBeUndefined();
     expect(photos({ photos: 12, values: {} })).toBeUndefined();
   });
-  it("passes with none when the photos will come later on WhatsApp", () => {
-    expect(photos({ photos: 0, values: { photosLater: "yes" } })).toBeUndefined();
-  });
 });
 
 describe("trade-in steps", () => {
