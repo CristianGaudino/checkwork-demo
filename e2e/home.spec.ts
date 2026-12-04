@@ -270,17 +270,24 @@ test("browse by make: only the makes in stock, each with its count, busiest firs
   expect(all.some((l) => l.startsWith("Audi"))).toBe(false); // popular, never stocked in the demo
 });
 
-test("visit us: the address and the way there on a phone, the hours and the map from 640px", async ({ page }) => {
+test("visit us: the address, hours and the way there on a phone, with no map loaded; the map from 640px", async ({ page }) => {
+  const maps: string[] = [];
+  page.on("request", (r) => { if (r.url().startsWith("https://maps.google.com/")) maps.push(r.url()); });
   await page.route("https://maps.google.com/**", (route) => route.fulfill({ status: 200, body: "" }));
   await page.goto("/");
+  await page.waitForFunction(() => Object.keys(document.querySelector("main")!).some((k) => k.startsWith("__reactFiber")));
   const visit = page.getByRole("region", { name: "Visit us" });
+  await visit.scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(500);
   await expect(visit.locator("address")).toBeVisible();
   await expect(visit.getByRole("link", { name: /Get directions/i })).toBeVisible();
-  await expect(visit.getByRole("heading", { name: "Opening hours" })).toBeHidden();
-  await expect(visit.locator("iframe")).toBeHidden();
-  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(visit.getByRole("heading", { name: "Opening hours" })).toBeVisible();
+  await expect(visit.locator("iframe")).toHaveCount(0);
+  expect(maps).toEqual([]); // a phone never fetches the map (#305)
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(visit.locator("iframe")).toBeVisible();
+  await expect.poll(() => maps.length).toBeGreaterThan(0);
   await expect(page.getByRole("region", { name: "Browse by make" }).getByRole("list")).toHaveCount(2);
 });
 
