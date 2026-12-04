@@ -320,6 +320,9 @@ test("a HEIC the browser cannot open says how to send it instead (#292)", async 
   await picker(page).setInputFiles([{ name: "IMG_0001.HEIC", mimeType: "image/heic", buffer: Buffer.from("not a photo") }]);
   await expect(page.getByText(photoOpenError("IMG_0001.HEIC"))).toBeVisible();
   await expect(tiles(page)).toHaveCount(0);
+  // A broken JPEG is not blamed on HEIC.
+  await picker(page).setInputFiles([{ name: "broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a photo") }]);
+  await expect(page.getByText("broken.jpg isn't a photo we can use. Use a JPEG, PNG or WebP under 15 MB.")).toBeVisible();
 });
 
 test("on a phone the photo slots are two across and all the same height (#292)", async ({ page }) => {

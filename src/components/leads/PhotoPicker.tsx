@@ -61,7 +61,7 @@ export function PhotoPicker({ id, error, photos, onChange, onBusy, slots = [], m
       }
       // A photo the phone cannot open or shrink, or that is still over the server's cap, is refused: the original is never sent.
       const photo = await downscale(file).then((d) => d.blob, () => null);
-      if (!photo) refused.add(photoOpenError(file.name));
+      if (!photo) refused.add(heic ? photoOpenError(file.name) : photoError(file.name)); // only a HEIC is blamed on HEIC
       else if (photo.size > PHOTO_STORED_MAX_BYTES) refused.add(photoError(file.name));
       else if (total + photo.size > PHOTO_TOTAL_MAX_BYTES) refused.add(PHOTO_TOTAL_ERROR);
       else {
