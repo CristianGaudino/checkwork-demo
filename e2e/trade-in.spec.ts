@@ -297,6 +297,7 @@ test("on a phone the photo slots are two across and all the same height (#292)",
   await open(page);
   await toStep(page, 3);
   const slots = page.getByRole("button", { name: /^Add photo: / });
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished))); // the step's enter animation moves the boxes
   const boxes = await Promise.all((await slots.all()).map((b) => b.boundingBox()));
   expect(new Set(boxes.slice(0, 4).map((b) => Math.round(b!.y))).size).toBe(2); // two rows for four slots
   expect(new Set(boxes.map((b) => Math.round(b!.height))).size).toBe(1);
