@@ -21,10 +21,11 @@ const render = (c: Car) => renderToStaticMarkup(createElement(ListingCard, { car
 const priceSlot = (html: string) => html.match(/<p[^>]*data-price[^>]*>([^<]*)<\/p>/)![1];
 
 describe("ListingCard", () => {
-  it("sold: a hidden badge, the word Sold in the price slot, no price, no date", () => {
+  it("sold: Sold once, on a badge screen readers hear, no price line, no date (#308)", () => {
     const html = render({ ...car, soldAt: SOLD_AT });
-    expect(html).toMatch(/<span aria-hidden="true"[^>]*>Sold<\/span>/);
-    expect(priceSlot(html)).toBe("Sold");
+    expect(html).toMatch(/<span class="[^"]*">Sold<\/span>/);
+    expect(html.match(/>Sold</g)).toHaveLength(1);
+    expect(html).not.toContain("data-price");
     expect(html).not.toContain("€");
     expect(html).not.toContain(SOLD_AT);
     expect(html).not.toMatch(/January|February|March|April|May|June|July|August|September|October|November|December|\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/);

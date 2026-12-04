@@ -66,9 +66,8 @@ export function BuyBox({ car, similar = false }: { car: Car; similar?: boolean }
       <div data-testid="action-area" className="flex flex-col gap-3">
         {sold || car.reserved ? (
           <div className={`flex flex-col gap-2 ${card} p-4`}>
-            {/* A sold car's photo already says Sold. */}
-            {!sold && <p className="text-heading font-semibold">Reserved</p>}
-            <p className={sold ? "text-body" : "text-meta text-text-2"}>
+            {/* The photo's badge already says Sold or Reserved (#308). */}
+            <p className="text-body">
               {sold ? "This car is no longer for sale." : "A deposit has been paid on this car."}
               {!sold && " If it comes back on sale, we can let you know."}
             </p>

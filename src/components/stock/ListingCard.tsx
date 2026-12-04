@@ -24,8 +24,8 @@ export function ListingCard({ car, priority, oneLine = false }: { car: Car; prio
     <article data-card className="@container group relative scroll-mt-20 transition-opacity duration-100 has-[h2_a:active]:opacity-80">
       <div data-card-photo className="relative z-10 aspect-photo overflow-hidden rounded-tile bg-photo-bg shadow-panel [transition:box-shadow_200ms_var(--ease-out),translate_200ms_var(--ease-out)] motion-safe:[@media(hover:hover)]:group-hover:-translate-y-0.5 [@media(hover:hover)]:group-hover:shadow-lift">
         <PhotoCarousel photos={car.photos} href={href} label={carName(car)} priority={priority} />
-        {/* The word in the price slot is what screen readers hear; this badge is the same word for the eye. */}
-        {(isSold(car) || car.reserved) && <SoldBadge hidden={isSold(car)} reserved={!isSold(car)} className="absolute left-4 top-4 z-20" />}
+        {/* The one place a card says Sold or Reserved, for the eye and for screen readers: a sold card has no price line. */}
+        {(isSold(car) || car.reserved) && <SoldBadge reserved={!isSold(car)} className="absolute left-4 top-4 z-20" />}
         {/* One tag on the photo at most: a rare marker (src/lib/stock/markers.ts) first, as it is the less common news, else the price drop.
             On the photo, not under the price, so the details line up with the cards beside it. */}
         {!isSold(car) && !car.reserved && (marker || drop) && (

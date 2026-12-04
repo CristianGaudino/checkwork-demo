@@ -129,7 +129,7 @@ test("a make whose only cars sold recently shows them as Sold with no date", asy
   const cards = page.locator("article");
   expect(await cards.count()).toBeGreaterThanOrEqual(1);
   expect(await cards.count()).toBeLessThanOrEqual(3);
-  for (const card of await cards.all()) await expect(card.getByText("Sold", { exact: true }).first()).toBeVisible();
+  for (const card of await cards.all()) await expect(card.getByText("Sold", { exact: true })).toBeVisible(); // once, on the photo (#308)
 });
 
 test("See more on the 410 page opens a real make page", async ({ page }) => {

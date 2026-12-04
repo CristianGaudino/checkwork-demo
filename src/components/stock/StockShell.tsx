@@ -182,7 +182,9 @@ export function StockShell({ query, title, intro, noun, summary, children }: { q
               <div className="lg:hidden">
                 <FilterSheet />
               </div>
-              <SortControl className="flex" />
+              {/* Below 1024px Sort takes the room beside Filters and narrows to fit (at least 10rem, or the whole line), so the two share one line at 360px;
+                  larger text that leaves less room puts it on its own line. */}
+              <SortControl className="flex max-lg:min-w-[min(10rem,100%)] max-lg:flex-1 max-lg:basis-0" />
               <div className="hidden lg:block">
                 <ViewToggle />
               </div>
