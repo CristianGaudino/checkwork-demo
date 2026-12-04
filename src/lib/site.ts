@@ -35,7 +35,13 @@ export const DEALER_ADDRESS = { street: "Long Mile Road", town: "Dublin 12", cou
 // PLACEHOLDER until the dealer confirms the warranty (owner decision, 2026-11-07): shown on the home page and every car for sale.
 // Said of any used vehicle, car or van, and read after "12 month warranty:" in the FAQ, so it names neither.
 export const WARRANTY = { title: "12 month warranty", text: "Covers the engine and gearbox from the day you collect it." };
-export const DEALER_ADDRESS_LINES = [DEALER_ADDRESS.street, DEALER_ADDRESS.town, DEALER_ADDRESS.county, DEALER_ADDRESS.eircode];
+// PLACEHOLDER: the dealer's legal trading details (Irish e-commerce rules, S.I. 68/2003), from the dealer's CRO and Revenue records. The made-up
+// dealer has none, so the footer, Terms and Privacy show them only once DEALER_FACTS_CONFIRMED; dealer.test.ts fails a confirmed site with one
+// left bracketed or empty. A compliance adviser confirms the wording per client.
+export const DEALER_COMPANY = { name: "[Registered company name]", cro: "[CRO number]", office: "[Registered office address]", vat: "[VAT number]" };
+// The details as one line, for the footer and the legal pages.
+export const DEALER_COMPANY_TEXT = `${DEALER_COMPANY.name}, registered in Ireland, company number ${DEALER_COMPANY.cro}. Registered office: ${DEALER_COMPANY.office}. VAT number ${DEALER_COMPANY.vat}.`;
+export const DEALER_ADDRESS_LINES =[DEALER_ADDRESS.street, DEALER_ADDRESS.town, DEALER_ADDRESS.county, DEALER_ADDRESS.eircode];
 // The address on one line, for reading: the eircode never splits over two lines.
 export const DEALER_ADDRESS_TEXT = DEALER_ADDRESS_LINES.join(", ").replace(/ (\S+)$/, " $1");
 // "Dublin 12, Co. Dublin": where the dealer is, as the page descriptions say it.

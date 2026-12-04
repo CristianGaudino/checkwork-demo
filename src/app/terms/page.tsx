@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InfoPage, InfoSection } from "@/components/InfoPage";
-import { DEALER_EMAIL, DEALER_FACTS_CONFIRMED, DEALER_LOCATION, SITE_NAME } from "@/lib/site";
+import { DEALER_COMPANY_TEXT, DEALER_EMAIL, DEALER_FACTS_CONFIRMED, DEALER_LOCATION, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Terms of use", description: `The terms for using the ${SITE_NAME} website.` };
 
@@ -14,6 +14,7 @@ export default function TermsPage() {
         <p>
           This website is run by {SITE_NAME}, a car dealer in {DEALER_LOCATION}. In these terms, &quot;we&quot; and &quot;us&quot; mean {SITE_NAME}, and &quot;you&quot; means anyone using the website.
         </p>
+        {DEALER_FACTS_CONFIRMED && <p>{DEALER_COMPANY_TEXT}</p>}
       </InfoSection>
       <InfoSection title="Using the site">
         <p>You may browse the site and use its forms for your own, lawful purposes. You agree that you will not:</p>

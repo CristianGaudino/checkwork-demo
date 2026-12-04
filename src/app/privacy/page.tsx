@@ -3,22 +3,25 @@ import { InfoPage, InfoSection } from "@/components/InfoPage";
 import { LEAD_RETENTION_MONTHS, SALE_KEEP_YEARS } from "@/lib/leads/constants";
 import Link from "next/link";
 import { NEW_TAB } from "@/components/ui";
-import { DEALER_ADDRESS_TEXT, DEALER_EMAIL, DEALER_FACTS_CONFIRMED, SITE_NAME } from "@/lib/site";
+import { DEALER_ADDRESS_TEXT, DEALER_COMPANY_TEXT, DEALER_EMAIL, DEALER_FACTS_CONFIRMED, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Privacy policy", description: `How ${SITE_NAME} uses the details you send us, how long we keep them, and how to ask for them to be deleted.` };
 
 // Phase 3 copy on the shared frame (Phase 4); only the dealer's final wording is outstanding.
 // The email is a placeholder until the dealer's domain forwards to the dealer (issue #54).
 export default function PrivacyPage() {
-  const askUs = DEALER_FACTS_CONFIRMED ? (
+  // Three ways to ask once the dealer's facts are confirmed: email, post and the contact form. The form alone until then.
+  const askUs = (
     <>
-      email us at{" "}
-      <a href={`mailto:${DEALER_EMAIL}`} className="font-semibold underline">
-        {DEALER_EMAIL}
-      </a>
-    </>
-  ) : (
-    <>
+      {DEALER_FACTS_CONFIRMED && (
+        <>
+          email us at{" "}
+          <a href={`mailto:${DEALER_EMAIL}`} className="font-semibold underline">
+            {DEALER_EMAIL}
+          </a>
+          , write to us at {SITE_NAME}, {DEALER_ADDRESS_TEXT}, or{" "}
+        </>
+      )}
       send us a message from the{" "}
       <Link href="/contact" className="font-semibold underline">
         contact page
@@ -32,6 +35,7 @@ export default function PrivacyPage() {
           {SITE_NAME}, {DEALER_ADDRESS_TEXT}, decides how the details you send through this website are used. In law, we are the data controller.
           To reach us about your details, {askUs}.
         </p>
+        {DEALER_FACTS_CONFIRMED && <p>{DEALER_COMPANY_TEXT}</p>}
       </InfoSection>
       <InfoSection title="What we collect">
         <p>

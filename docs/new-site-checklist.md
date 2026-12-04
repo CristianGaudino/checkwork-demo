@@ -23,14 +23,16 @@ Everything above, then:
 | What | Where |
 |---|---|
 | Name, domain, slug, phone, email, address, hours, social links, warranty, services, "facts confirmed" flag | `src/lib/site.ts` |
+| Legal trading details: registered company name, CRO number, registered office, VAT number (S.I. 68/2003). Shown in the footer's bottom line and on Terms and Privacy once the facts are confirmed; Privacy then lists the email and postal address for data requests | `DEALER_COMPANY` in `src/lib/site.ts`, from the dealer's CRO and Revenue records. A compliance adviser confirms the wording. |
 | Finance figures and the lender's wording | `src/lib/finance/finance.config.ts` (the dealer supplies them; never invent an APR) |
+| Credit intermediary wording: the dealer's Central Bank of Ireland authorisation, the lenders it acts for by name, and the regulator wording wherever a monthly figure shows (car pages, the finance page, the calculator) | The Finance section of `src/app/terms/page.tsx` and the wording in `src/lib/finance/finance.config.ts`. Checked by the dealer's compliance adviser before launch. |
 | Consent wording | `CONSENT` and `ALERT_CONSENT` in `src/lib/leads/constants.ts`. New wording is a new version: add it to the frozen list in `src/lib/leads/consent.test.ts`. |
 | Home page words and counts | `src/lib/home.config.ts` |
 | Memberships and partners (SIMI, AA Approved Dealer, warranty provider, lenders), with their logos and permission | `src/lib/affiliations.ts` and `public/affiliations/`. Empty on the demo. How, the Irish options and the wording: `docs/affiliations.md` |
 | Business rules: how long a sold car stays on the site | `src/lib/dealer.config.ts`. Agreed with the dealer at launch; a later change is ours to make (and charge for). |
 | Font | `src/app/layout.tsx` and `src/app/fonts/` (Sora for headings, Inter for text, both kept in the repo) |
 
-Set `DEALER_FACTS_CONFIRMED = true` in `site.ts` once the dealer has confirmed the services, warranty and About wording: a production
+Set `DEALER_FACTS_CONFIRMED = true` in `site.ts` once the dealer has confirmed the services, warranty, About wording and legal trading details: a production
 deploy fails its tests while it is false.
 
 ### Stock
