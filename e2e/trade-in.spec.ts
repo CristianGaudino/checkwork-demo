@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { PHOTO_MIN_COUNT, PHOTO_MIN_ERROR } from "../src/lib/leads/constants";
+import { PHOTO_MIN_COUNT, PHOTO_MIN_ERROR, photoOpenError } from "../src/lib/leads/constants";
+import { DEALER_PHONE } from "../src/lib/site";
 import { stubTurnstile } from "./turnstile";
 
 // Runs only on the local server with fake backends: it must never send a lead to a deployed site.
@@ -283,6 +284,52 @@ test("the photo step fits a 320px screen", async ({ page }) => {
   await picker(page).setInputFiles([...files(await jpeg(page), 4), { name: `${"x".repeat(120)}.gif`, mimeType: "image/gif", buffer: Buffer.from("GIF89a") }]);
   await expect(tiles(page)).toHaveCount(4);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test("no photos to hand: sending them later on WhatsApp lets the buyer on and sends the valuation (#292)", async ({ page }) => {
+  await open(page);
+  await toStep(page, 3);
+  await next(page).click();
+  await expect(page.locator("p", { hasText: PHOTO_MIN_ERROR })).toBeVisible();
+  const later = page.getByRole("checkbox", { name: /^I'll send photos later on WhatsApp/ });
+  await expect(page.getByRole("link", { name: `${DEALER_PHONE} (opens WhatsApp)`, exact: true })).toBeVisible(); // the number sits right under the photo error
+  await later.check();
+  await expect(page.locator("p", { hasText: PHOTO_MIN_ERROR })).toHaveCount(0);
+  await next(page).click();
+  await expect(page.getByRole("heading", { name: /^Step 4 of 4/ })).toBeVisible();
+  await contact(page);
+  await send(page).click();
+  await expect(page.getByRole("heading", { name: "Thanks, we have your car details." })).toBeFocused();
+});
+
+test("a reload reopens at the step the buyer was on, but never past the photos it cannot keep (#292)", async ({ page }) => {
+  await open(page);
+  await toStep(page, 4);
+  await page.reload();
+  await page.waitForFunction(() => Object.keys(document.querySelector("form")!).some((k) => k.startsWith("__reactFiber")));
+  await expect(page.getByRole("heading", { name: /^Step 3 of 4/ })).toBeVisible(); // the photos went with the reload
+  await expect(tiles(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByLabel("Registration", { exact: true })).toHaveValue("191-KY-1234");
+});
+
+test("a HEIC the browser cannot open says how to send it instead (#292)", async ({ page }) => {
+  await open(page);
+  await toStep(page, 3);
+  await picker(page).setInputFiles([{ name: "IMG_0001.HEIC", mimeType: "image/heic", buffer: Buffer.from("not a photo") }]);
+  await expect(page.getByText(photoOpenError("IMG_0001.HEIC"))).toBeVisible();
+  await expect(tiles(page)).toHaveCount(0);
+});
+
+test("on a phone the photo slots are two across and all the same height (#292)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await toStep(page, 3);
+  const slots = page.getByRole("button", { name: /^Add photo: / });
+  const boxes = await Promise.all((await slots.all()).map((b) => b.boundingBox()));
+  expect(new Set(boxes.slice(0, 4).map((b) => Math.round(b!.y))).size).toBe(2); // two rows for four slots
+  expect(new Set(boxes.map((b) => Math.round(b!.height))).size).toBe(1);
 });
 
 test("a lower-case reg and a mileage with a comma send", async ({ page }) => {

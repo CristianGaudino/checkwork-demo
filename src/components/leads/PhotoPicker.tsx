@@ -12,6 +12,7 @@ import {
   PHOTO_TYPES,
   photoCountError,
   photoError,
+  photoOpenError,
 } from "@/lib/leads/constants";
 import { downscale } from "./downscale";
 import type { PhotoBinding } from "./LeadForm";
@@ -52,13 +53,16 @@ export function PhotoPicker({ id, error, photos, onChange, onBusy, slots = [], m
     const added: Blob[] = [];
     let total = size(photos);
     for (const file of picked.slice(0, Math.max(room, 0))) {
-      if (!PHOTO_TYPES.includes(file.type) || file.size > PHOTO_MAX_MB * 1024 * 1024) {
+      // A HEIC is tried too: Safari can open one, and then it is shrunk to a JPEG like any other.
+      const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+      if ((!PHOTO_TYPES.includes(file.type) && !heic) || file.size > PHOTO_MAX_MB * 1024 * 1024) {
         refused.add(photoError(file.name));
         continue;
       }
-      // A photo the phone cannot shrink, or that is still over the server's cap, is refused: the original is never sent.
+      // A photo the phone cannot open or shrink, or that is still over the server's cap, is refused: the original is never sent.
       const photo = await downscale(file).then((d) => d.blob, () => null);
-      if (!photo || photo.size > PHOTO_STORED_MAX_BYTES) refused.add(photoError(file.name));
+      if (!photo) refused.add(photoOpenError(file.name));
+      else if (photo.size > PHOTO_STORED_MAX_BYTES) refused.add(photoError(file.name));
       else if (total + photo.size > PHOTO_TOTAL_MAX_BYTES) refused.add(PHOTO_TOTAL_ERROR);
       else {
         total += photo.size;
@@ -95,7 +99,7 @@ export function PhotoPicker({ id, error, photos, onChange, onBusy, slots = [], m
       <p id={helperId} className="text-meta text-text-2">
         {min ? `${photos.length} of ${min} needed. More is better. ` : ""}Up to {max} photos. JPEG, PNG or WebP, {PHOTO_MAX_MB} MB each.
       </p>
-      <ul className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3 sm:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {photos.map((photo, i) => {
           const slot = slotOf.get(photo);
           return (
@@ -138,11 +142,11 @@ export function PhotoPicker({ id, error, photos, onChange, onBusy, slots = [], m
                   picker.current?.click();
                 }}
                 aria-label={`Add photo: ${name}, ${photos.length + adding + k < min ? "required" : "recommended"}`}
-                className="flex aspect-photo w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-control border border-dashed border-control px-2 py-1 text-center text-meta text-text-2 transition-colors hover:border-text hover:text-text disabled:cursor-default disabled:opacity-60"
+                className="flex aspect-photo w-full cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden rounded-control border border-dashed border-control px-2 py-1 text-center text-meta leading-tight text-text-2 transition-colors hover:border-text hover:text-text disabled:cursor-default disabled:opacity-60"
               >
                 <CameraIcon className="size-6" />
-                <span className="font-semibold">{name}</span>
-                <span>{photos.length + adding + k < min ? "Required" : "Recommended"}</span>
+                <span className="max-w-full font-semibold">{name}</span>
+                <span className="max-w-full truncate">{photos.length + adding + k < min ? "Required" : "Recommended"}</span>
               </button>
             </li>
           ))}

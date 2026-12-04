@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { submitLead } from "@/app/actions/lead";
 import { CheckIcon } from "@/components/stock/icons";
-import { PHOTO_LIMITS, PHOTO_TOTAL_ERROR, PHOTO_TOTAL_MAX_BYTES } from "@/lib/leads/constants";
-import { readDraft, saveDraft } from "@/lib/leads/draft";
+import { PHOTO_TOTAL_ERROR, PHOTO_TOTAL_MAX_BYTES, photoLimits } from "@/lib/leads/constants";
+import { readDraft, readDraftStep, saveDraft } from "@/lib/leads/draft";
 import { visitChannel } from "@/lib/count-client";
 import { journeyOf, noteTradeIn, readNote } from "@/lib/visit-note";
 import { useCompareIds } from "@/lib/compare/store";
@@ -17,7 +17,7 @@ import type { LeadResult } from "@/lib/leads/process";
 import { ConsentRow } from "./ConsentRow";
 import { ShareVisit } from "./ShareVisit";
 import { Stepper } from "./Stepper";
-import { useSteps } from "./useSteps";
+import { resumeStep, useSteps } from "./useSteps";
 import type { FormStep } from "./useSteps";
 import type { CarSummary } from "./LeadDialog";
 import { useTurnstile } from "./useTurnstile";
@@ -122,7 +122,7 @@ export function LeadForm({
   };
   // The photos error is not stored away: it shows only while the photos are still too few or too big, so adding photos clears it.
   const photosTotal = photos.reduce((n, p) => n + p.size, 0);
-  const shown = errors.photos && photos.length >= (type in PHOTO_LIMITS ? PHOTO_LIMITS[type as keyof typeof PHOTO_LIMITS].min : 0) && photosTotal <= PHOTO_TOTAL_MAX_BYTES ? Object.fromEntries(Object.entries(errors).filter(([k]) => k !== "photos")) : errors;
+  const shown = errors.photos && photos.length >= (photoLimits(type, values.photosLater)?.min ?? 0) && photosTotal <= PHOTO_TOTAL_MAX_BYTES ? Object.fromEntries(Object.entries(errors).filter(([k]) => k !== "photos")) : errors;
 
   useEffect(() => {
     if (done) heading.current?.focus();
@@ -134,13 +134,17 @@ export function LeadForm({
   useEffect(() => {
     draftKey.current = `${SITE_SLUG}:draft:${type}:${car?.id ?? ""}:${location.pathname}`;
     const kept = readDraft(draftKey.current, prefill);
-    if (Object.keys(kept).length) setValues((s) => ({ ...s, ...kept }));
+    if (Object.keys(kept).length) {
+      setValues((s) => ({ ...s, ...kept }));
+      // And at the step it was on, so it does not look empty. Without a focus move: nothing was asked for yet.
+      if (steps && steps.length > 1) setStep(resumeStep(readDraftStep(draftKey.current), steps, { ...prefill, ...kept }));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per form; a later prefill change is handled where prefill is applied
   }, [type, car?.id]);
   // After a send the values go back to the prefill, which keeps nothing, so the draft goes with it.
   useEffect(() => {
-    if (draftKey.current) saveDraft(draftKey.current, values, prefill);
-  }, [values, prefill]);
+    if (draftKey.current) saveDraft(draftKey.current, values, prefill, step);
+  }, [values, prefill, step]);
 
   // On a failed send the first field to fix takes focus (a screen reader reads its error with it).
   useEffect(() => {

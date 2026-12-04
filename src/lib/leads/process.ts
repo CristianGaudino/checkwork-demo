@@ -5,7 +5,7 @@ import type { Car } from "@/lib/stock/types";
 import { carTitle } from "@/lib/stock/format";
 import { buildLeadEmail } from "./email";
 import type { PhotoBucket } from "./bindings";
-import { ALERT_CONSENT, CONSENT, DRIVE_TIME_TAKEN, PHOTO_LIMITS, PHOTO_MIN_ERROR, PHOTO_STORED_MAX_BYTES, PHOTO_TOTAL_ERROR, PHOTO_TOTAL_MAX_BYTES, photoCountError, photoError } from "./constants";
+import { ALERT_CONSENT, CONSENT, DRIVE_TIME_TAKEN, PHOTO_MIN_ERROR, PHOTO_STORED_MAX_BYTES, PHOTO_TOTAL_ERROR, PHOTO_TOTAL_MAX_BYTES, photoCountError, photoError, photoLimits } from "./constants";
 import { parseJourney } from "./journey";
 import type { Journey } from "./journey";
 import { signPhotoPath, sniffImage } from "./photos";
@@ -121,7 +121,7 @@ export async function processLead(fd: FormData, ctx: { ip: string }, deps: Deps)
     }
     const parsed = leadSchema.safeParse(raw);
     // Other lead types ignore photos. Checked with the fields, so a bad photo never spends the Turnstile token.
-    const limits = Object.hasOwn(PHOTO_LIMITS, raw.type ?? "") ? PHOTO_LIMITS[raw.type as keyof typeof PHOTO_LIMITS] : undefined;
+    const limits = photoLimits(raw.type ?? "", raw.photosLater);
     const checked = limits ? await checkPhotos(fd.getAll("photos").filter((v) => typeof v !== "string"), limits) : { photos: [] };
     if (!parsed.success || "error" in checked) {
       logLead({ type: Object.hasOwn(TYPE_LABELS, raw.type ?? "") ? (raw.type as LeadType) : "n/a", outcome: "invalid" });
