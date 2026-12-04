@@ -50,10 +50,15 @@ test("a half-filled form survives a reload, without the contact details", async 
   await next.click();
   await form.getByLabel("Email", { exact: true }).fill("buyer@example.com");
   await page.reload();
-  // The topic and the words come back; the contact details never do.
-  await expect(form.getByRole("radio", { name: "Something else" })).toBeChecked();
-  await expect(form.getByLabel("How can we help?")).toHaveValue("Do you have a blue one?");
+  // It reopens at the step it was on (#292), with the contact details empty: they are never kept.
+  await expect(page.getByRole("heading", { name: /^Step \d+ of \d+: Your details/ })).toBeVisible();
   await expect(form.getByLabel("Email", { exact: true })).toHaveValue("");
+  // Back: the words and the topic came back.
+  const back = form.getByRole("button", { name: "Back", exact: true });
+  await back.click();
+  await expect(form.getByLabel("How can we help?")).toHaveValue("Do you have a blue one?");
+  await back.click();
+  await expect(form.getByRole("radio", { name: "Something else" })).toBeChecked();
 });
 
 test("no cars match: Ask us to find it opens Find a car with the search filled in", async ({ page }) => {

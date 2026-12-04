@@ -185,9 +185,9 @@ describe("trade-in photos on SQLite (D-13)", () => {
   });
 
   it.each([
-    ["a GIF named .jpg", () => [image("car.jpg"), image("old.jpg", 300, [0x47, 0x49, 0x46, 0x38, 0x39, 0x61])], "old.jpg isn't a photo we can use. Use a JPEG, PNG or WebP under 15 MB."],
+    ["a GIF named .jpg", () => [image("car.jpg"), image("old.jpg", 300, [0x47, 0x49, 0x46, 0x38, 0x39, 0x61])], "old.jpg isn't a photo we can use. Use a JPEG, PNG, WebP or HEIC under 15 MB."],
     ["a 13th photo", () => Array.from({ length: 13 }, (_, i) => image(`p${i}.jpg`)), "You can add up to 12 photos."],
-    ["a photo over 4 MB", () => [image("big.jpg", 4 * 1024 * 1024 + 1)], "big.jpg isn't a photo we can use. Use a JPEG, PNG or WebP under 15 MB."],
+    ["a photo over 4 MB", () => [image("big.jpg", 4 * 1024 * 1024 + 1)], "big.jpg isn't a photo we can use. Use a JPEG, PNG, WebP or HEIC under 15 MB."],
     ["a set over 16 MB in total", () => Array.from({ length: 5 }, (_, i) => image(`p${i}.jpg`, 3.5 * 1024 * 1024)), "The photos are too big to send together. Remove one and try again."],
   ])("refuses %s and stores nothing", async (_, photos, error) => {
     const { deps: d, objects, mail } = deps();

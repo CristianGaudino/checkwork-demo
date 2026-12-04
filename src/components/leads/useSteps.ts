@@ -5,6 +5,13 @@ import { useEffect, useRef, useState } from "react";
 // `auto`: the step is one single-choice question, so picking an answer moves on (`advance`) and it has no Next button.
 export type FormStep = { title: string; fields: string[]; auto?: boolean; check?(ctx: { photos: number; values: Record<string, string> }): Record<string, string[]> | undefined };
 
+// Where a stepped form reopens from its draft: the step it was on, but never past a step whose own check fails on what was kept. Photos are
+// never kept, so the photo step is as far as a trade-in reopens unless the buyer chose to send them later.
+export function resumeStep(saved: number, steps: FormStep[], values: Record<string, string>): number {
+  const stop = steps.findIndex((s) => s.check?.({ photos: 0, values }));
+  return Math.max(0, Math.min(saved, stop < 0 ? steps.length - 1 : stop));
+}
+
 // The step a stepped form is on, and how to move. One step or none is an ordinary form (`wizard` false, `last` true).
 // `validate` says what is wrong with a step; Next only moves on when nothing is. `onBlocked` hears the problems when Next is refused, with the
 // names of the fields that have one, in order; `onPassed` hears the step that was left clean.

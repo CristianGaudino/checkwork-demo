@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { PhotoCarousel } from "@/components/stock/PhotoCarousel";
 import { SoldBadge } from "@/components/stock/SoldBadge";
 import { SkeletonCards } from "@/components/stock/SkeletonCards";
@@ -16,7 +16,7 @@ import type { Mark } from "@/lib/compare/rank";
 import { financeMonthlyEur, payableEur, priceInfo } from "@/lib/stock/price";
 import { carTitle, featureLabel, fmtEur, specRows, carHref } from "@/lib/stock/format";
 import { PRICING } from "@/lib/stock/pricing.config";
-import { FINANCE } from "@/lib/finance/finance.config";
+import { FINANCE, PRODUCT_LABELS } from "@/lib/finance/finance.config";
 import { Mileage } from "@/components/Mileage";
 import { UnitToggle } from "@/components/UnitToggle";
 import { knownKm } from "@/lib/stock/markers";
@@ -25,6 +25,11 @@ import type { Car } from "@/lib/stock/types";
 import { COMPARE_CLEARED } from "@/lib/copy";
 
 const never = () => () => {};
+// Side by side at every width: on a phone two columns, with a third reached by scrolling sideways; three columns from md. Each card is
+// four rows (photo, title, figures, equipment) of a shared grid, so a title that wraps pushes the figures of every card down.
+const GRID = "grid auto-cols-[calc((100%-1rem)/2)] grid-flow-col gap-x-4 md:gap-y-4 *:row-span-4 max-md:-mx-4 max-md:snap-x max-md:snap-mandatory max-md:scroll-px-4 max-md:overflow-x-auto max-md:px-4 max-md:*:snap-start md:grid-flow-row md:grid-cols-3";
+// The names over the columns on a phone, held under the sticky header (3.5rem) while the figures scroll by.
+const STRIP = "sticky top-14 z-20 -mx-4 mb-2 flex h-10 items-center gap-4 overflow-hidden bg-surface/90 px-4 backdrop-blur-xl reduce-transparency:bg-surface md:hidden";
 
 // What the cards compare. `better` is which end is good news for a buyer; with none (the engine) the marks are only higher and lower.
 type Row = { label: string; number?: (c: Car) => number | undefined; text: (c: Car) => React.ReactNode | undefined; better?: "low" | "high" };
@@ -35,9 +40,9 @@ export const ROWS: Row[] = [
       // Ranked on what the buyer pays, so an ex. VAT price shows that figure too.
       return p.incVat ? <span className="flex flex-col items-end">{p.headline}<span className="text-meta font-normal text-text-2">{p.incVat}</span></span> : p.headline;
     }, better: "low" },
-  // The car page's own estimate (the calculator's defaults), with the lender's wording under the cards.
+  // The car page's own estimate (the calculator's defaults), its row named hire purchase as the car page says, with the lender's wording under the cards.
   // With no figure, a word on why: a deposit is on it, the price is on request, or the price is outside what the lender covers.
-  { label: "Finance", number: financeMonthlyEur, text: (c) => {
+  { label: PRODUCT_LABELS.hp, number: financeMonthlyEur, text: (c) => {
       const m = financeMonthlyEur(c);
       if (m !== undefined) return `${fmtEur(m)} ${PRICING.labels.perMonth}`;
       if (isSold(c)) return undefined;
@@ -81,7 +86,7 @@ function Placeholder() {
     <Link
       href="/used-cars"
       data-testid="compare-placeholder"
-      className="flex min-h-80 flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed border-hairline p-6 text-center transition-colors hover:border-text hover:bg-card md:row-span-4"
+      className="flex min-h-80 flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed border-hairline p-6 text-center transition-colors hover:border-text hover:bg-card"
     >
       <span className="flex size-12 items-center justify-center rounded-full bg-card">
         <PlusIcon className="size-6" />
@@ -100,6 +105,7 @@ export function CompareCards() {
   // False on the server and during hydration, when the list still reads as the server's empty one.
   const read = useSyncExternalStore(never, () => true, () => false);
   const [ids, setIds] = useState<string[] | null>(null);
+  const strip = useRef<HTMLDivElement>(null);
   if (read && ids === null) setIds(live); // adjusting state during render, not an effect
   const { loaded, retry } = useCarsByIds(ids, removeCompare, true);
 
@@ -112,7 +118,8 @@ export function CompareCards() {
             hydration the list is unknown (it is in this browser's storage), so the legend is held then too: comparing is two cars or more. */}
         <div className="mb-4 h-11" />
         {(!ids || ids.length > 1) && <p className="invisible mb-4 text-meta">{LEGEND}</p>}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="mb-2 h-10 md:hidden" />
+        <div className={GRID}>
           {/* A compare card's frame, the make and name, then a row per figure and one for Show equipment, so the page keeps its shape. */}
           <SkeletonCards count={Math.min(ids?.length ?? 1, MAX_COMPARE)} boxed figures={ROWS.length + 1} />
         </div>
@@ -143,10 +150,18 @@ export function CompareCards() {
       </div>
       {cars.length > 1 && <p className="mb-4 text-meta text-text-2">{LEGEND}</p>}
       {loaded.gone > 0 && <p className="mb-4 text-meta text-text-2">A car you picked is no longer for sale, so it was removed.</p>}
-      {/* From md each card is four rows (photo, title, figures, equipment) of a shared grid, so a title that wraps pushes the figures of every card down. */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      {/* Only for the eye: each card below carries its own name. It follows the cards when they scroll sideways. */}
+      <div ref={strip} data-compare-names aria-hidden className={STRIP}>
+        {cars.map((car) => (
+          <p key={car.id} className="w-[calc((100%-1rem)/2)] shrink-0 truncate text-meta font-semibold">
+            {car.model}
+          </p>
+        ))}
+        {cars.length < MAX_COMPARE && <span className="w-[calc((100%-1rem)/2)] shrink-0" />}
+      </div>
+      <div className={GRID} onScroll={(e) => strip.current?.scrollTo({ left: e.currentTarget.scrollLeft })}>
         {cars.map((car, ci) => (
-          <article key={car.id} data-testid="compare-card" aria-label={carTitle(car)} className={`group flex flex-col overflow-hidden ${card} md:row-span-4 md:grid md:grid-rows-subgrid`}>
+          <article key={car.id} data-testid="compare-card" aria-label={carTitle(car)} className={`group relative grid grid-rows-subgrid overflow-hidden ${card}`}>
             <div className="relative aspect-photo bg-photo-bg">
               {/* The same swipeable photos as a stock card, so cars compare by look as well as by figures. */}
               <PhotoCarousel photos={car.photos} href={carHref(car.slug)} label={carTitle(car)} priority={false} />
@@ -165,7 +180,8 @@ export function CompareCards() {
             </div>
             <div className="flex flex-col gap-0.5 p-4 pb-2">
               <p className="text-meta text-text-2">{car.make}</p>
-              <h2 className="text-body font-semibold">
+              {/* Two lines in a phone's narrow column, always, so the cards and their placeholders keep one shape. */}
+              <h2 className="text-body font-semibold max-md:line-clamp-2 max-md:min-h-[2lh]">
                 <Link href={carHref(car.slug)} className="hover:underline">
                   {[car.model, car.variant].filter(Boolean).join(" ")}
                 </Link>
@@ -173,11 +189,17 @@ export function CompareCards() {
             </div>
             <dl className="flex flex-col divide-y divide-hairline px-4 pb-2">
               {ROWS.map((row, ri) => (
-                <div key={row.label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
-                  <dt className="text-meta text-text-2">{row.label}</dt>
-                  <dd className="flex flex-wrap items-center justify-end gap-2 text-right">
+                // In a phone's narrow column the label sits over its figure in every row, with the mark at the right of the label, so a
+                // figure never wraps and the rows of the cards line up.
+                <div key={row.label} className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 max-md:flex-col max-md:items-start">
+                  <dt className="text-meta text-text-2 max-md:pr-8">{row.label}</dt>
+                  <dd className="flex flex-wrap items-center justify-end gap-2 text-right max-md:justify-start max-md:text-left">
                     <span className="text-body font-semibold tabular-nums">{row.text(car) ?? "-"}</span>
-                    <Marker mark={ranks[ri][ci]} better={row.better} of={cars.length} />
+                    {ranks[ri][ci] && (
+                      <span className="flex max-md:absolute max-md:right-0 max-md:top-3">
+                        <Marker mark={ranks[ri][ci]} better={row.better} of={cars.length} />
+                      </span>
+                    )}
                   </dd>
                 </div>
               ))}

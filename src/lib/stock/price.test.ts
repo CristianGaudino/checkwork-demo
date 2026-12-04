@@ -9,7 +9,7 @@ describe("priceInfo", () => {
     expect(p.headline).toBe("€15,000");
     expect(p.vatLine).toBeUndefined();
     expect(p.was).toBeUndefined();
-    expect(p.financeFrom).toMatch(/^Estimate from €\d+ a month$/);
+    expect(p.financeFrom).toMatch(/^Estimate from €\d+ a month on hire purchase$/);
   });
   it("says Price on request and nothing else for a price of 0, an earlier price included", () => {
     expect(priceInfo({ priceEur: 0, wasPriceEur: 15000, vat: "inc" })).toEqual({ headline: "Price on request" });
@@ -57,7 +57,7 @@ describe("priceInfo", () => {
 describe("financeMonthlyEur", () => {
   it("is the figure the price block says, and none where there is no finance offer", () => {
     const m = financeMonthlyEur({ priceEur: 15000 });
-    expect(priceInfo({ priceEur: 15000 }).financeFrom).toBe(`Estimate from €${m} a month`);
+    expect(priceInfo({ priceEur: 15000 }).financeFrom).toBe(`Estimate from €${m} a month on hire purchase`);
     const { depositEur, termMonths, aprPct } = FINANCE.defaults;
     expect(m).toBe(Math.round(quote(15000, depositEur, termMonths, aprPct)!.monthlyEur));
     for (const car of [{ priceEur: 0 }, { priceEur: 15000, soldAt: "2026-10-01" }, { priceEur: 15000, reserved: true }, { priceEur: 500 }]) expect(financeMonthlyEur(car)).toBeUndefined();

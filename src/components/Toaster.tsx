@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CloseIcon } from "@/components/stock/icons";
 import { dismissToast, useToast } from "./toast";
@@ -64,6 +65,11 @@ export function Toaster() {
             >
               Undo
             </button>
+          )}
+          {toast.link && (
+            <Link href={toast.link.href} onClick={dismissToast} className="flex min-h-11 shrink-0 items-center rounded-control px-3 font-semibold underline">
+              {toast.link.label}
+            </Link>
           )}
           <button type="button" aria-label="Dismiss" onClick={leave} className="flex size-11 shrink-0 items-center justify-center rounded-control">
             <CloseIcon className="size-5" />

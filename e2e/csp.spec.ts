@@ -8,6 +8,7 @@ test("every page sends the policy, with no eval and no wildcard", async ({ reque
   for (const path of PAGES) {
     const csp = (await request.get(path)).headers()["content-security-policy"];
     expect(csp, path).toContain("script-src 'self'");
+    expect(csp, path).toContain("worker-src 'self' blob:"); // the HEIC decoder's worker, and nothing wider
     expect(csp, path).not.toContain("unsafe-eval");
     expect(csp, path).not.toMatch(/(^|[ ;])\*|https:(;| |$)/); // no bare * and no "any https"
     expect(csp, path).toContain("frame-ancestors 'none'");

@@ -41,15 +41,20 @@ export const PAGE = {
 // the home page and in every stock filter, About in the menu and the footer.
 export const HEADER_LINKS = [PAGE.finance, PAGE.sellOrTrade, PAGE.service, PAGE.contact];
 
-// The phone menu: the stock first, as big rows (people give up on a menu that hides the main categories), then the rest in groups that
-// fold open. Every page is one or two taps away. The footer repeats the same groups, with the legal pages in its bottom line.
-export const MENU_PRIMARY = [PAGE.used, PAGE.commercial, PAGE.makes];
+// The phone menu: the same top links as the desktop header (the stock, then HEADER_LINKS), as big rows (people give up on a menu that hides
+// the main categories), then the rest in groups that fold open. Every page is one or two taps away; nav.test.ts checks none is missed.
+export const MENU_PRIMARY = [PAGE.used, PAGE.commercial, ...HEADER_LINKS];
 export const MENU_GROUPS = [
+  { title: "Buying", links: [PAGE.makes, PAGE.findACar, PAGE.testDrive, PAGE.tradeIn, PAGE.warranty, PAGE.compare, PAGE.saved] },
+  { title: "Dealership", links: [PAGE.reviews, PAGE.faq, PAGE.about] },
+] as const;
+
+// The footer keeps its own groups, every page under its topic, with the legal pages in its bottom line.
+export const FOOTER_GROUPS = [
+  { title: "Cars", links: [PAGE.used, PAGE.commercial, PAGE.makes] },
   { title: "Buying", links: [PAGE.findACar, PAGE.testDrive, PAGE.finance, PAGE.warranty, PAGE.compare, PAGE.saved] },
   { title: "Selling", links: [PAGE.sell, PAGE.tradeIn] },
   { title: "Dealership", links: [PAGE.service, PAGE.reviews, PAGE.faq, PAGE.about, PAGE.contact] },
 ] as const;
-
-export const FOOTER_GROUPS = [{ title: "Cars", links: MENU_PRIMARY }, ...MENU_GROUPS] as const;
 export const LEGAL_LINKS = [PAGE.privacy, PAGE.terms];
 

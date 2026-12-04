@@ -15,7 +15,9 @@ test("title, one h1 and a search that lands on used cars", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Find your next car" })).toHaveCount(1);
   await page.waitForFunction(() => Object.keys(document.querySelector("main")!).some((k) => k.startsWith("__reactFiber")));
   await choose(page.getByLabel("Make", { exact: true }), newest.make);
-  await page.getByRole("button", { name: "Search cars" }).click();
+  // The button says how many the list will show (#298).
+  const n = inStock.filter((c) => c.make === newest.make).length;
+  await page.getByRole("button", { name: n === 1 ? "Show 1 car" : `Show ${n} cars` }).click();
   await expect(page).toHaveURL(/\/used-cars\?/);
   expect(new URL(page.url()).searchParams.get("make")).toBe(newest.make.toLowerCase().replaceAll(" ", "-"));
 });
@@ -174,7 +176,7 @@ test.describe("desktop pointer", () => {
 // Tailwind's active:scale-* sets the scale property; a transition that only lists transform makes the press snap (#45).
 test("press feedback eases scale, and header links are 44px tall", async ({ page }) => {
   await page.goto("/");
-  for (const el of [page.getByRole("button", { name: "Search cars" }), page.getByRole("main").getByRole("link", { name: "Browse stock" })]) {
+  for (const el of [page.getByRole("button", { name: /^Show \d+ cars$/ }), page.getByRole("main").getByRole("link", { name: "Browse stock" })]) {
     await expect(el).toHaveCSS("transition-property", /\bscale\b/);
   }
   // A card never scales on press: on iOS that cancelled the photo swipe inside it (#44). Its body lightens instead.
@@ -249,7 +251,7 @@ test.describe("without JavaScript", () => {
 
   test("the search still lands on used cars", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Search cars" }).click();
+    await page.getByRole("button", { name: `Show ${inStock.length} cars` }).click(); // the count is in the page as served
     await expect(page).toHaveURL(/\/used-cars/); // the drop-downs need scripts to pick from; the search still goes to the stock
   });
 });

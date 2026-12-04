@@ -71,7 +71,7 @@ export function TradeInFields({ bind, photos, step, mode = "sell", cars = [] }: 
 
       <div hidden={step !== at + 2} className="enter flex flex-col gap-4">
         <p className="text-body text-text-2">
-          Add at least {PHOTO_MIN_COUNT} photos. More is better: every angle, and every mark or dent, even a small one. Tap a slot to add its photo.
+          Add at least {PHOTO_MIN_COUNT} photos. More is better: every angle, and every mark or dent, even a small one. Choose a slot to add its photo.
         </p>
         <PhotoPicker {...photos} slots={PHOTO_SLOTS} min={PHOTO_MIN_COUNT} />
       </div>

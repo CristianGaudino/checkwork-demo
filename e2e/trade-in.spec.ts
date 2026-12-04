@@ -90,7 +90,7 @@ test("it is a trade-in valuation page that explains itself, in four steps, with 
   // The three steps sit open, with the notes under the step they belong to: nothing to tap, and no column of tips beside the form.
   const how = page.locator("ol", { hasText: "Send photos" });
   await expect(how.locator("details")).toHaveCount(0);
-  await expect(how.getByText(new RegExp(`The ${PHOTO_MIN_COUNT} we need: Front.*Interior back\.$`))).toBeVisible(); // the angles in one line, not one each
+  await expect(how.getByText(new RegExp(`The ${PHOTO_MIN_COUNT} we need: Front.*Passenger's side\.$`))).toBeVisible(); // the angles in one line, not one each
   await expect(how.getByText("Include photos of any damage, even small marks.")).toBeVisible();
   await expect(how.getByText("The offer is an estimate until we see the car.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Required photos" })).toHaveCount(0);
@@ -239,7 +239,7 @@ test("a GIF is refused by name and the rest of the batch is kept", async ({ page
   await toStep(page, 3);
   const buffer = await jpeg(page);
   await picker(page).setInputFiles([...files(buffer, 1), { name: "old-car.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") }]);
-  await expect(page.getByText("old-car.gif isn't a photo we can use. Use a JPEG, PNG or WebP under 15 MB.")).toBeVisible();
+  await expect(page.getByText("old-car.gif isn't a photo we can use. Use a JPEG, PNG, WebP or HEIC under 15 MB.")).toBeVisible();
   await expect(tiles(page)).toHaveCount(1);
 });
 
@@ -257,7 +257,7 @@ test("a photo still over 4 MB after shrinking is refused by name", async ({ page
   await open(page);
   await toStep(page, 3);
   await picker(page).setInputFiles(files(await jpeg(page), 1));
-  await expect(page.getByText("car-1.jpg isn't a photo we can use. Use a JPEG, PNG or WebP under 15 MB.")).toBeVisible();
+  await expect(page.getByText("car-1.jpg isn't a photo we can use. Use a JPEG, PNG, WebP or HEIC under 15 MB.")).toBeVisible();
   await expect(tiles(page)).toHaveCount(0);
 });
 
@@ -283,6 +283,38 @@ test("the photo step fits a 320px screen", async ({ page }) => {
   await picker(page).setInputFiles([...files(await jpeg(page), 4), { name: `${"x".repeat(120)}.gif`, mimeType: "image/gif", buffer: Buffer.from("GIF89a") }]);
   await expect(tiles(page)).toHaveCount(4);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test("a reload reopens at the step the buyer was on, but never past the photos it cannot keep (#292)", async ({ page }) => {
+  await open(page);
+  await toStep(page, 4);
+  await page.reload();
+  await page.waitForFunction(() => Object.keys(document.querySelector("form")!).some((k) => k.startsWith("__reactFiber")));
+  await expect(page.getByRole("heading", { name: /^Step 3 of 4/ })).toBeVisible(); // the photos went with the reload
+  await expect(tiles(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByLabel("Registration", { exact: true })).toHaveValue("191-KY-1234");
+});
+
+test("an iPhone HEIC photo is turned into a JPEG on a browser that cannot open one; a broken file is refused", async ({ page }) => {
+  await open(page);
+  await toStep(page, 3);
+  await picker(page).setInputFiles("e2e/fixtures/colors.heic"); // a 499-byte test image from libheif
+  await expect(tiles(page)).toHaveCount(1, { timeout: 20_000 }); // the decoder loads on first use
+  await picker(page).setInputFiles([{ name: "IMG_0001.HEIC", mimeType: "image/heic", buffer: Buffer.from("not a photo") }]);
+  await expect(page.getByText("IMG_0001.HEIC isn't a photo we can use. Use a JPEG, PNG, WebP or HEIC under 15 MB.")).toBeVisible();
+  await expect(tiles(page)).toHaveCount(1);
+});
+
+test("on a phone the photo slots are two across and all the same height (#292)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await toStep(page, 3);
+  const slots = page.getByRole("button", { name: /^Add photo: / });
+  const boxes = await Promise.all((await slots.all()).map((b) => b.boundingBox()));
+  expect(new Set(boxes.slice(0, 4).map((b) => Math.round(b!.y))).size).toBe(2); // two rows for four slots
+  expect(new Set(boxes.map((b) => Math.round(b!.height))).size).toBe(1);
 });
 
 test("a lower-case reg and a mileage with a comma send", async ({ page }) => {

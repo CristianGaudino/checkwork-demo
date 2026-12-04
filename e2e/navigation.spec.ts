@@ -17,7 +17,7 @@ const HEADER = [
   ["Contact", "/contact"],
 ] as const;
 const SECTIONS = [["Used cars", "/used-cars"], ["Commercials", "/commercial"]] as const;
-// Every page in the phone menu: the stock first, then the groups that fold (Buying, Selling, Dealership).
+// Every page in the phone menu: the stock and the header's links first, then the groups that fold (Buying, Dealership).
 const MENU = [
   ...SECTIONS,
   ["Makes", "/makes"],
@@ -27,7 +27,7 @@ const MENU = [
   ["Test drive", "/test-drive"],
   ["Finance", "/finance"],
   ["Warranty", "/warranty"],
-  ["Sell your car", "/sell-your-car"],
+  ["Sell or trade in", "/sell-your-car"],
   ["Trade in your car", "/trade-in"],
   ["Service", "/service"],
   ["Reviews", "/reviews"],
@@ -64,6 +64,7 @@ test("from 1024px the header has Used, Commercials and four links, and no Enquir
   await expect(banner.getByRole("link", { name: "Enquire" })).toHaveCount(0);
   await expect(banner.getByRole("button", { name: "Stock" })).toHaveCount(0);
   await expect(banner.getByRole("navigation", { name: "Vehicle type" })).toHaveCount(0);
+  await expect(banner.getByRole("link", { name: /^Call / })).toBeHidden(); // the number shows instead; below 1024px it is an icon
 });
 
 test("a van marks Commercials in the header, not Used Cars", async ({ page }) => {
@@ -107,17 +108,23 @@ test("the footer has no social icons while the dealer has no pages, and a Powere
   await expect(credit.getByRole("img", { name: "Checkwork" })).toBeVisible();
 });
 
-test("on a phone the header is the menu on the left, the logo in the middle and the heart on the right, level with each other; Used Cars is in the menu", async ({ page }) => {
+test("on a phone the header is the menu on the left, the logo in the middle and call and the heart on the right, level with each other; Used Cars is in the menu", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/");
   const banner = page.getByRole("banner");
   await expect(banner.getByRole("link", { name: "Used cars" })).toBeHidden();
-  const [menu, logo, heart] = await Promise.all([banner.getByRole("button", { name: "Menu" }), banner.getByRole("link", { name: SITE_NAME }), banner.getByRole("link", { name: /^Saved cars/ })].map((l) => l.boundingBox()));
+  const callLink = banner.getByRole("link", { name: "Call +353 1 906 0045" });
+  await expect(callLink).toHaveAttribute("href", "tel:+35319060045");
+  const [menu, logo, call, heart] = await Promise.all([banner.getByRole("button", { name: "Menu" }), banner.getByRole("link", { name: SITE_NAME }), callLink, banner.getByRole("link", { name: /^Saved cars/ })].map((l) => l.boundingBox()));
   const mid = (b: { y: number; height: number } | null) => b!.y + b!.height / 2;
   expect(mid(menu)).toBeCloseTo(mid(heart), 0);
+  expect(mid(call)).toBeCloseTo(mid(heart), 0);
   expect(mid(logo)).toBeCloseTo(mid(menu), 0);
+  expect(call!.width).toBeGreaterThanOrEqual(44);
+  expect(call!.height).toBeGreaterThanOrEqual(44);
   expect(menu!.x).toBeLessThan(logo!.x);
-  expect(logo!.x).toBeLessThan(heart!.x);
+  expect(logo!.x + logo!.width).toBeLessThanOrEqual(call!.x);
+  expect(call!.x).toBeLessThan(heart!.x);
   expect(Math.abs(logo!.x + logo!.width / 2 - 180)).toBeLessThan(2); // the logo is centred on a 360px phone
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
@@ -140,17 +147,18 @@ test.describe("the mobile menu", () => {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     await expect(menu.getByRole("link", { name: "Call us" })).toHaveAttribute("href", "tel:+35319060045");
+    await expect(menu.getByRole("link", { name: /^WhatsApp/ })).toHaveAttribute("href", "https://wa.me/35319060045");
   });
 
-  test("the stock is at the top, and the groups fold, open only where the page you are on is", async ({ page }) => {
-    await page.goto("/finance");
+  test("the stock and the desktop header's links are at the top, and the groups fold, open only where the page you are on is", async ({ page }) => {
+    await page.goto("/makes");
     await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
     const menu = page.getByRole("dialog", { name: "Menu" });
-    for (const name of ["Used cars", "Commercials", "Makes"]) await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
-    await expect(menu.locator("details[open] > summary")).toHaveText(["Buying"]);
-    await expect(menu.getByRole("link", { name: "Sell your car" })).toBeHidden();
-    await menu.getByText("Selling", { exact: true }).click();
-    await expect(menu.getByRole("link", { name: "Sell your car" })).toBeVisible();
+    for (const [name] of [...SECTIONS, ...HEADER]) await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
+    await expect(menu.locator("details[open] > summary")).toHaveText(["Buying"]); // Makes is in Buying
+    await expect(menu.getByRole("link", { name: "Questions" })).toBeHidden();
+    await menu.getByText("Dealership", { exact: true }).click();
+    await expect(menu.getByRole("link", { name: "Questions" })).toBeVisible();
   });
 
   test("Home is in the menu on every page except Home", async ({ page }) => {
@@ -246,7 +254,7 @@ test("the home search moves to the stock without a reload, with the bar along th
   await slow(page, "/used-cars");
   await phases(page);
   await choose(page.getByLabel("Make", { exact: true }), 1); // the first make after Any
-  await page.getByRole("button", { name: "Search cars" }).click();
+  await page.getByRole("button", { name: /^Show \d+ cars?$/ }).click();
   await page.waitForURL(/\/used-cars\?/);
   expect(await seen(page)).toContain("loading");
   expect(new URL(page.url()).searchParams.get("make")).toBeTruthy();
@@ -279,7 +287,7 @@ test("the search forms still send a plain GET without scripts", async ({ browser
   await search.press("Enter");
   await page.waitForURL(/\/test-drive\?q=/);
   await page.goto("/");
-  await page.getByRole("button", { name: "Search cars" }).click();
+  await page.getByRole("button", { name: /^Show \d+ cars?$/ }).click();
   await page.waitForURL(/\/used-cars\?/);
   await context.close();
 });

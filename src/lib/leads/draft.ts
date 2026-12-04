@@ -25,11 +25,21 @@ export function readDraft(key: string, prefill: Fields = {}): Fields {
   }
 }
 
-export function saveDraft(key: string, values: Fields, prefill: Fields = {}) {
+// The step a stepped form was on, so it reopens there and does not look empty (#292). 0 when there is none.
+export function readDraftStep(key: string): number {
+  try {
+    const step: unknown = JSON.parse(sessionStorage.getItem(key) ?? "{}")?.step;
+    return Number.isInteger(step) && (step as number) > 0 ? (step as number) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveDraft(key: string, values: Fields, prefill: Fields = {}, step = 0) {
   const draft = draftOf(values, prefill);
   const over = Object.fromEntries(Object.keys(draft).filter((k) => k in prefill).map((k) => [k, prefill[k]]));
   try {
-    if (Object.keys(draft).length) sessionStorage.setItem(key, JSON.stringify({ for: over, values: draft }));
+    if (Object.keys(draft).length) sessionStorage.setItem(key, JSON.stringify({ for: over, values: draft, ...(step > 0 && { step }) }));
     else sessionStorage.removeItem(key);
   } catch {
     // storage full or blocked: the form still works, it just is not kept

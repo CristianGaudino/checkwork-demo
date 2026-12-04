@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronDownIcon, FacebookIcon, InstagramIcon, TikTokIcon } from "@/components/stock/icons";
 import { FOOTER_GROUPS, LEGAL_LINKS } from "@/lib/nav";
-import { CHECKWORK_URL, DEALER_ADDRESS_LINES, SITE_NAME, SOCIAL_LINKS } from "@/lib/site";
+import { CHECKWORK_URL, DEALER_ADDRESS_LINES, DEALER_COMPANY_TEXT, DEALER_FACTS_CONFIRMED, SITE_NAME, SOCIAL_LINKS } from "@/lib/site";
 import { Logo } from "@/components/Logo";
 import { PhoneLink } from "@/components/PhoneLink";
 import { BackToTop } from "@/components/BackToTop";
@@ -119,6 +119,8 @@ export function SiteFooter() {
             <Image src="/brand/checkwork-logo-on-dark.svg" width={345} height={60} alt="Checkwork" unoptimized className="hidden h-4 w-auto dark:block" />
             <span className="sr-only">(opens in a new tab)</span>
           </a>
+          {/* The legal trading details, on their own line (held back with the other unconfirmed facts). */}
+          {DEALER_FACTS_CONFIRMED && <p className="w-full">{DEALER_COMPANY_TEXT}</p>}
         </div>
       </div>
     </footer>

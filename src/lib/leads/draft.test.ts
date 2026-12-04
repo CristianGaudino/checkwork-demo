@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { draftOf, readDraft, saveDraft } from "./draft";
+import { draftOf, readDraft, readDraftStep, saveDraft } from "./draft";
+import { TRADE_IN_STEPS } from "@/components/leads/TradeInFields";
+import { resumeStep } from "@/components/leads/useSteps";
 
 let data: Map<string, string>;
 beforeEach(() => {
@@ -34,5 +36,31 @@ describe("lead form drafts", () => {
     expect(readDraft("k")).toEqual({});
     data.set("k", JSON.stringify({ for: [], values: { message: 5, email: "a@b.ie", model: "Golf" } }));
     expect(readDraft("k")).toEqual({ model: "Golf" });
+  });
+
+  it("keeps the step the form was on, and none once the form is sent or the draft is not ours (#292)", () => {
+    saveDraft("k", { reg: "191-KY-1234" }, {}, 2);
+    expect(readDraftStep("k")).toBe(2);
+    expect(readDraft("k")).toEqual({ reg: "191-KY-1234" });
+    saveDraft("k", {}, {}, 3); // sent: nothing to keep, so no step either
+    expect(readDraftStep("k")).toBe(0);
+    for (const step of [-1, 1.5, "2", null]) {
+      data.set("k", JSON.stringify({ for: {}, values: { reg: "X" }, step }));
+      expect(readDraftStep("k"), String(step)).toBe(0);
+    }
+    data.set("k", "not json");
+    expect(readDraftStep("k")).toBe(0);
+  });
+});
+
+describe("where a stepped form reopens", () => {
+  const typed = { reg: "191-KY-1234", mileage: "120500" };
+  it("at the step it was on, up to the photo step, since photos are never kept", () => {
+    expect(resumeStep(1, TRADE_IN_STEPS, typed)).toBe(1);
+    expect(resumeStep(3, TRADE_IN_STEPS, typed)).toBe(2);
+  });
+  it("never past the photo step, however far the stored step says", () => {
+    expect(resumeStep(9, TRADE_IN_STEPS, typed)).toBe(2);
+    expect(resumeStep(0, TRADE_IN_STEPS, typed)).toBe(0);
   });
 });

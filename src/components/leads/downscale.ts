@@ -2,7 +2,7 @@
 // canvas also drops the EXIF data, GPS and camera details included, so the original never leaves the phone (T-03-33).
 // The size comes back with it, so the caller need not decode the JPEG again to learn it.
 export async function downscale(file: File, longEdge = 2000, quality = 0.82): Promise<{ blob: Blob; width: number; height: number }> {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const bmp = await decode(file);
   const k = Math.min(1, longEdge / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bmp.width * k);
@@ -15,4 +15,18 @@ export async function downscale(file: File, longEdge = 2000, quality = 0.82): Pr
   bmp.close();
   const blob = await new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("Encode failed"))), "image/jpeg", quality));
   return { blob, width: canvas.width, height: canvas.height };
+}
+
+export const isHeic = (file: File) => /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+
+// Safari opens a HEIC itself; Chrome, Edge and Firefox cannot (an iPhone photo copied to a PC). Only then is the decoder fetched,
+// about 3 MB, so nobody else downloads it. Its csp build runs without eval or WebAssembly, which the site's CSP does not allow.
+async function decode(file: File): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch (err) {
+    if (!isHeic(file)) throw err;
+    const { heicTo } = await import("heic-to/csp");
+    return heicTo({ blob: file, type: "bitmap", options: { imageOrientation: "from-image" } });
+  }
 }

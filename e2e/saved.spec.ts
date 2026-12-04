@@ -74,13 +74,24 @@ test("saving in one tab updates another tab without a reload", async ({ context 
   await expect(firstHeart(b)).toHaveAttribute("aria-pressed", "true");
 });
 
-test("saving is announced by the heart, and removing by the toast", async ({ page }) => {
+test("saving and removing are announced by the toast, and a save's toast leads to the list", async ({ page }) => {
   await page.goto("/used-cars");
-  const live = page.locator("article").first().locator('[aria-live="polite"]');
+  const live = page.locator("article").first().locator('[aria-live="polite"]').first(); // the heart's; the compare button beside it has its own
+  const toast = page.getByTestId("toast");
   await firstHeart(page).click();
+  await expect(toast).toContainText("Saved");
+  await expect(live).toHaveText(""); // said once, by the toast
+  await firstHeart(page).click();
+  await expect(toast).toContainText("Removed from saved");
+  await firstHeart(page).click(); // saved again: the Undo stays up, so the heart says it
+  await expect(toast).toContainText("Removed from saved");
   await expect(live).toHaveText("Saved");
-  await firstHeart(page).click();
-  await expect(page.getByTestId("toast")).toContainText("Removed from saved");
+  await toast.getByRole("button", { name: "Dismiss" }).click();
+  await expect(toast).toHaveCount(0);
+  await page.locator("article").nth(1).getByRole("button", { name: /^Save / }).click();
+  await toast.getByRole("link", { name: "See saved cars" }).click();
+  await expect(page).toHaveURL(/\/saved$/);
+  await expect(toast).toHaveCount(0);
 });
 
 test("with storage blocked a heart still toggles and nothing errors", async ({ page }) => {

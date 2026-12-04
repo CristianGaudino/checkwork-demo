@@ -57,7 +57,7 @@ test("the phone menu marks the current page and nothing moves", async ({ page })
   const menu = page.getByRole("dialog", { name: "Menu" });
   await expect(menu.getByRole("link", { name: "Finance", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(menu.locator("[aria-current]")).toHaveCount(1);
-  const [a, b] = await Promise.all([menu.getByRole("link", { name: "Warranty" }).boundingBox(), menu.getByRole("link", { name: "Finance", exact: true }).boundingBox()]);
+  const [a, b] = await Promise.all([menu.getByRole("link", { name: "Service", exact: true }).boundingBox(), menu.getByRole("link", { name: "Finance", exact: true }).boundingBox()]);
   expect(a!.x).toBe(b!.x); // same left edge: the mark is in the gutter
 });
 
@@ -65,34 +65,17 @@ test("tapping a menu item closes the menu at once, with no slide-out, and opens 
   await page.goto("/");
   await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("dialog", { name: "Menu" });
-  await menu.getByText("Buying", { exact: true }).click(); // Finance is in a group that folds
   await menu.getByRole("link", { name: "Finance", exact: true }).click();
   await expect(menu).toBeHidden({ timeout: 100 });
   await expect(page).toHaveURL(/\/finance$/);
 });
 
-test("on a phone each service opens its own form under its card, and only one form shows", async ({ page }) => {
+test("on a phone the service form fills the width, in one card", async ({ page }) => {
   await page.goto("/service");
-  const forms = page.getByRole("heading", { name: "Tell us what your car needs" });
-  await expect(forms).toHaveCount(0);
-  const [servicing, repairs] = [page.getByRole("button", { name: /^Servicing/ }), page.getByRole("button", { name: /^Repairs/ })];
-  await servicing.click();
-  await expect(forms).toHaveCount(1);
-  await expect(page.getByLabel("Anything else?")).toHaveValue(""); // a placeholder, never words the buyer did not write
-  const [card, form] = await Promise.all([servicing.boundingBox(), forms.boundingBox()]);
-  expect(form!.y).toBeGreaterThan(card!.y + card!.height); // right under the card that opened it
-  await repairs.click();
-  await expect(page.getByLabel("Anything else?")).toHaveCount(1); // the first form goes once it has slid shut
-  await expect(forms.filter({ visible: true })).toHaveCount(1);
-  await expect(servicing).toHaveAttribute("aria-expanded", "false");
-});
-
-test("on a phone the card that opened is brought to the top, so its form is on screen", async ({ page }) => {
-  await page.goto("/service");
-  const tyres = page.getByRole("button", { name: /^Tyres/ });
-  await tyres.click();
-  await expect.poll(async () => (await tyres.boundingBox())!.y, { timeout: 5000 }).toBeLessThan(120);
-  await expect(page.getByRole("heading", { name: "Tell us what your car needs" })).toBeInViewport();
+  const form = page.locator("#book form");
+  await expect(form).toHaveCount(1);
+  const [box, width] = [(await form.boundingBox())!, page.viewportSize()!.width];
+  expect(box.width).toBeGreaterThan(width - 80); // the gutter and one card's padding, no card inside a card
 });
 
 test("Find a car: Make is a drop-down with the popular makes first, then A to Z", async ({ page }) => {

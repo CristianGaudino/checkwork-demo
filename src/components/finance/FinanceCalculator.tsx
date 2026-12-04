@@ -8,7 +8,7 @@ import { LeadDialog } from "@/components/leads/LeadDialog";
 import type { CarSummary } from "@/components/leads/LeadDialog";
 import { LeadForm } from "@/components/leads/LeadForm";
 import { Tween } from "@/components/Tween";
-import { FINANCE, PRODUCT_LABELS, financeNotice, pcpEstimate, type FinanceProduct } from "@/lib/finance/finance.config";
+import { FINANCE, PRODUCT_LABELS, depositError as depositProblem, financeNotice, pcpEstimate, startTerm, type FinanceProduct } from "@/lib/finance/finance.config";
 import { financeable, quote } from "@/lib/finance/payment";
 import { fmtEur } from "@/lib/stock/format";
 import { ArrowRightIcon, InfoIcon } from "@/components/stock/icons";
@@ -52,9 +52,9 @@ export function FinanceCalculator({ car }: { car?: FinanceCar }) {
   const good = q && { q, depositEur };
   const [last, setLast] = useState(good);
   if (good && JSON.stringify(good) !== JSON.stringify(last)) setLast(good); // adjusting state during render, not an effect
+  const depositError = priceError ? undefined : depositProblem(priceEur, depositEur, Number(term), product);
   const shown = good ?? last;
   const final = shown && "finalEur" in shown.q ? shown.q.finalEur : undefined;
-  const depositError = priceError ? undefined : depositEur >= priceEur ? "Deposit must be less than the price." : pcp && !q ? "Deposit is too high for PCP. Lower it or choose hire purchase." : undefined;
   // Used once the buyer changes anything; from then the visit's note keeps the last monthly figure shown.
   const [used, setUsed] = useState(false);
   const touched = () => (count("finance"), setUsed(true));
@@ -65,8 +65,7 @@ export function FinanceCalculator({ car }: { car?: FinanceCar }) {
   const pick = (p: FinanceProduct) => {
     touched();
     setProduct(p);
-    const terms = p === "pcp" && FINANCE.pcp ? FINANCE.pcp : { terms: FINANCE.terms, termMonths: d.termMonths };
-    if (!terms.terms.includes(Number(term))) setTerm(String(terms.termMonths)); // a term the other product does not offer
+    setTerm(String(startTerm(p))); // the product's own term, as its representative example below uses
   };
 
   const field = (name: string, value: string, onChange: (v: string) => void, error?: string) => ({ id: `${uid}-${name}`, name, value, onChange: (v: string) => (touched(), onChange(v)), error });
@@ -104,7 +103,8 @@ export function FinanceCalculator({ car }: { car?: FinanceCar }) {
             {/* A stale quote is only there to hold the card's shape: hidden from screen readers, which hear the hint instead. */}
             {shown && !q && <p className="sr-only">Check the figures you entered.</p>}
             {shown ? (
-              <div aria-hidden={q ? undefined : true} className={`flex flex-col gap-2 transition-opacity duration-150${q ? "" : " opacity-60"}`}>
+              // A deposit that cannot work has no estimate, so no figure shows, not even dimmed; the card keeps its height while the field says why.
+              <div aria-hidden={q ? undefined : true} className={`flex flex-col gap-2 transition-opacity duration-150${q ? "" : depositError ? " invisible" : " opacity-60"}`}>
                 <p className="text-meta text-text-2">Estimated monthly payment</p>
                 {/* Grows less than large text on a phone, as the page title does, so the amount stays inside the card whole. */}
                 <p className="text-display font-semibold tabular-nums max-sm:[font-size:clamp(1.25rem,10vw,2rem)]">
@@ -144,11 +144,12 @@ export function FinanceCalculator({ car }: { car?: FinanceCar }) {
             <button
               ref={opener}
               type="button"
+              disabled={!!depositError}
               onClick={() => {
                 setPrefill(FINANCE.pcp ? { product, deposit, term } : { deposit, term }); // a new object on each open refreshes just these fields in the form
                 setOpen(true);
               }}
-              className={`mt-auto flex h-12 w-full items-center justify-center gap-2 rounded-control border border-control bg-card px-6 font-semibold ${press}`}
+              className={`mt-auto flex h-12 w-full items-center justify-center gap-2 rounded-control border border-control bg-card px-6 font-semibold ${press} disabled:opacity-50`}
             >
               Ask about finance
               <ArrowRightIcon className="size-5" />

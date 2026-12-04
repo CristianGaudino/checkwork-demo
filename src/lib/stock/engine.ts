@@ -1,4 +1,4 @@
-import { fold } from "./format";
+import { MAKE_NICKNAMES, fold } from "./format";
 import { searchOptions } from "./search-options";
 import { CONDITIONS, FUEL_LABELS, GEARBOX_LABELS, SOLD_VISIBLE_DAYS, isSold, onRequest } from "./types";
 import type { Car, FacetGroup, FacetOption, SortKey, StockProvider, StockQuery, StockResult } from "./types";
@@ -18,16 +18,23 @@ const SORTS: Record<SortKey, (a: Car, b: Car) => number> = {
   "km-asc": (a, b) => (knownKm(a) ?? Number.MAX_SAFE_INTEGER) - (knownKm(b) ?? Number.MAX_SAFE_INTEGER), // unknown km last
 };
 
+const NOT_EQUIPMENT = new Set(["history checked", "finance checked", "trade in accepted"]);
+const notEquipment = (f: string) => NOT_EQUIPMENT.has(f.toLowerCase());
+
 type Pick = (c: Car) => { value: string; label: string; parent?: string } | undefined;
 
 export function createStockEngine(input: Car[], { now = () => new Date() }: { now?: () => Date } = {}): StockProvider {
   // Drafts and hidden cars are not on the website at all: no list, page, count or sitemap has them, and their address is not found.
   // A kind the site no longer has (a stored "new" car, #271) is dropped here, so its link falls to the gone page like any car we no longer keep.
-  const cars = input.filter((c) => !c.listing && CONDITIONS.includes(c.condition ?? "used")).sort((a, b) => Number(b.id) - Number(a.id));
+  // The feed's trust lines ("History Checked") are not equipment: the car page and compare would list them as such (#299).
+  const cars = input
+    .filter((c) => !c.listing && CONDITIONS.includes(c.condition ?? "used"))
+    .map((c) => (c.features?.some(notEquipment) ? { ...c, features: c.features.filter((f) => !notEquipment(f)) } : c))
+    .sort((a, b) => Number(b.id) - Number(a.id));
   const bySlug = new Map(cars.map((c) => [c.slug, c]));
   const byId = new Map(cars.map((c) => [c.id, c]));
   // Kept off the Car objects so nothing internal leaks to callers.
-  const searchText = new Map(cars.map((c) => [c.id, fold(`${c.make} ${c.model} ${c.variant ?? ""}`)]));
+  const searchText = new Map(cars.map((c) => [c.id, fold(`${c.make} ${MAKE_NICKNAMES[c.makeSlug] ?? ""} ${c.model} ${c.variant ?? ""}`)]));
 
   // A selected value no car in the list has (a make with none in stock, a car since sold) still shows by name: every car ever listed,
   // then the known makes, and the slug only for a value nobody knows.
@@ -77,7 +84,9 @@ export function createStockEngine(input: Car[], { now = () => new Date() }: { no
       const o = pick(c);
       if (o && matches(c, q, group)) options.get(o.value)!.count++;
     }
-    // Ordered by how many cars the option has in all, not by the count shown: a list that re-sorted on every filter would jump about.
+    // Makes and models A to Z, as people scan for a name. The rest by how many cars the option has in all, not by the count shown: a
+    // list that re-sorted on every filter would jump about.
+    if (group === "make" || group === "model") return [...options.values()].sort((a, b) => a.label.localeCompare(b.label, "en-IE"));
     const total = new Map<string, number>();
     for (const c of universe) {
       const o = pick(c);

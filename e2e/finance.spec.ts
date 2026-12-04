@@ -52,10 +52,10 @@ test("/finance switches to PCP: the monthly payment, the optional final payment,
 
   await calc(page).getByLabel("Price").fill("15000");
   await calc(page).getByLabel("Deposit").fill("3000");
-  await choose(calc(page).getByLabel("Term"), "60 months");
+  // PCP also offers hire purchase's 48 months, but starts at its own term: the one its representative example below uses.
   await choice.getByRole("button", { name: "PCP" }).click();
   await expect(choice.getByRole("button", { name: "PCP" })).toHaveAttribute("aria-pressed", "true");
-  await expect(calc(page).getByLabel("Term")).toHaveValue(`${pcp.termMonths} months`); // 60 months is hire purchase only
+  await expect(calc(page).getByLabel("Term")).toHaveValue(`${pcp.termMonths} months`);
   const q = pcpEstimate(15000, 3000, pcp.termMonths)!;
   await expect(result(page)).toContainText(`About ${price(q.monthlyEur)} a month`);
   const row = (label: string) => result(page).locator("dl > div", { has: page.getByText(label, { exact: true }) });
@@ -65,11 +65,16 @@ test("/finance switches to PCP: the monthly payment, the optional final payment,
   await expect(page.getByText("Personal contract plan, subject to status.")).toBeVisible();
   await expect(page.getByText("Hire purchase, subject to status.")).toHaveCount(0);
 
+  await expect(page.getByText(`${pcp.termMonths} monthly payments of €${q.monthlyEur.toLocaleString("en-IE", { minimumFractionDigits: 2 })}`)).toBeVisible(); // the example agrees
+
   await calc(page).getByLabel("Deposit").fill("12000");
   await expect(page.getByText("Deposit is too high for PCP. Lower it or choose hire purchase.")).toBeVisible();
-  // The last good figures stay, dimmed, while the field's error says what to fix.
-  await expect(shown(page)).toHaveCSS("opacity", "0.6");
-  await expect(result(page)).toContainText(`About ${price(q.monthlyEur)} a month`);
+  // No estimate for a deposit that cannot work: no figure on screen, dimmed or not.
+  await expect(shown(page)).toHaveCSS("visibility", "hidden");
+
+  await calc(page).getByLabel("Deposit").fill("3000");
+  await choice.getByRole("button", { name: "Hire purchase" }).click();
+  await expect(calc(page).getByLabel("Term")).toHaveValue(`${FINANCE.defaults.termMonths} months`); // back to hire purchase's own
 });
 
 test("/finance is the estimator only: no car picker, no application, a button to choose a car, and the facts", async ({ page }) => {
@@ -84,7 +89,7 @@ test("/finance is the estimator only: no car picker, no application, a button to
   await expect(page.getByText(/Send your details/)).toHaveCount(0);
 });
 
-test("/finance shows what to fix, never NaN, and dims the last good figure until the figures are right again", async ({ page }) => {
+test("/finance shows what to fix, never NaN, hides the figure for a deposit over the price, and dims it for a half-typed price", async ({ page }) => {
   await open(page, "/finance");
   await calc(page).getByLabel("Price").fill("15000");
   await calc(page).getByLabel("Deposit").fill("3000");
@@ -94,16 +99,17 @@ test("/finance shows what to fix, never NaN, and dims the last good figure until
 
   await calc(page).getByLabel("Deposit").fill("15000");
   await expect(page.getByText("Deposit must be less than the price.")).toBeVisible();
-  await expect(shown(page)).toHaveCSS("opacity", "0.6");
-  await expect(result(page)).toContainText(`About ${price(good.monthlyEur)} a month`);
-  // Only the eye gets the stale figure: a screen reader hears what to do instead.
-  await expect(shown(page)).toHaveAttribute("aria-hidden", "true");
+  await expect(shown(page)).toHaveCSS("visibility", "hidden"); // no figure on screen for a deposit that cannot work
   await expect(result(page).locator("p.sr-only", { hasText: "Check the figures you entered." })).toBeAttached();
 
   await calc(page).getByLabel("Deposit").fill("3000");
   await calc(page).getByLabel("Price").fill("999");
   await expect(page.getByText("Enter a price between €1,000 and €250,000.")).toBeVisible();
   await expect(shown(page)).toHaveCSS("opacity", "0.6");
+  await expect(result(page)).toContainText(`About ${price(good.monthlyEur)} a month`);
+  // Only the eye gets the stale figure: a screen reader hears what to do instead.
+  await expect(shown(page)).toHaveAttribute("aria-hidden", "true");
+  await expect(result(page).locator("p.sr-only", { hasText: "Check the figures you entered." })).toBeAttached();
   expect(await page.locator("body").innerText()).not.toContain("NaN");
 
   await calc(page).getByLabel("Price").fill("15000");
@@ -209,6 +215,9 @@ test.describe("finance application", () => {
 
     const apply = page.getByRole("button", { name: "Ask about finance" });
     await expect(apply).not.toHaveClass(/bg-accent/); // Enquire keeps the page's one accent
+    await calc(page).getByLabel("Deposit").fill("999999"); // a deposit the price cannot take blocks the ask
+    await expect(apply).toBeDisabled();
+    await calc(page).getByLabel("Deposit").fill("0");
     await apply.click();
     const d = page.getByRole("dialog", { name: "Ask about finance" });
     await expect(d).toBeVisible();

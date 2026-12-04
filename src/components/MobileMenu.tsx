@@ -6,11 +6,12 @@ import { usePathname } from "next/navigation";
 import { useVehicleHint } from "@/components/vehicleHint";
 import { VEHICLE_TYPES } from "@/lib/nav";
 import { PhoneLink } from "@/components/PhoneLink";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { ChevronDownIcon, MenuIcon, PhoneIcon } from "@/components/stock/icons";
 import { accentButton, press } from "@/components/ui";
 
 // Every page within two taps, below 1024px (the header links show from there). A bottom sheet (Sheet.tsx), like the filter sheet. The stock
-// comes first as big rows; the rest sits in groups that fold open, closed unless they hold the page you are on (docs/mobile-navigation.md).
+// and the desktop header's links come first as big rows; the rest sits in groups that fold open, closed unless they hold the page you are on (docs/mobile-navigation.md).
 type Item = { href: string; label: string; long?: string };
 export function MobileMenu({ home, primary, groups }: { home: Item; primary: readonly Item[]; groups: readonly { title: string; links: readonly Item[] }[] }) {
   const path = usePathname();
@@ -55,10 +56,16 @@ export function MobileMenu({ home, primary, groups }: { home: Item; primary: rea
             </details>
           ))}
         </nav>
-        <PhoneLink className={`flex w-full items-center justify-center gap-2 ${accentButton}`}>
-          <PhoneIcon className="size-5" />
-          Call us
-        </PhoneLink>
+        {/* Side by side, one under the other once large text leaves no room for both. */}
+        <div className="@container">
+          <div className="grid grid-cols-2 gap-3 @max-[16rem]:grid-cols-1">
+            <PhoneLink className={`flex items-center justify-center gap-2 ${accentButton}`}>
+              <PhoneIcon className="size-5" />
+              Call us
+            </PhoneLink>
+            <WhatsAppButton sizing="px-3" />
+          </div>
+        </div>
       </div>
     </Sheet>
   );
