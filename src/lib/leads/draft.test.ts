@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { draftOf, readDraft, readDraftStep, saveDraft } from "./draft";
+import { SOURCING_STEPS } from "@/components/leads/SourcingFields";
 import { TRADE_IN_STEPS } from "@/components/leads/TradeInFields";
 import { resumeStep } from "@/components/leads/useSteps";
 
@@ -63,4 +64,9 @@ describe("where a stepped form reopens", () => {
     expect(resumeStep(9, TRADE_IN_STEPS, typed)).toBe(2);
     expect(resumeStep(0, TRADE_IN_STEPS, typed)).toBe(0);
   });
+});
+
+// A draft from when Find a car had four steps reopens on its last step, not past the end.
+it("reopens Find a car on its details step at most", () => {
+  expect(resumeStep(3, SOURCING_STEPS, { make: "Audi" })).toBe(1);
 });

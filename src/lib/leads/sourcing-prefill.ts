@@ -6,7 +6,7 @@ import { MAKE_OPTIONS } from "./makes";
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
 // Find a car opened from a search (a make page, or no cars matching the filters) starts with that search filled in. Only what the form
-// itself accepts is taken: a make and a type from their lists (matched by slug, so "Škoda" finds "Skoda"), a budget on the slider's steps,
+// itself accepts is taken: a make and a type from their lists (matched by slug, so "Škoda" finds "Skoda"), a budget on the search's price steps,
 // a one-line model of up to 60 characters. Anything else is left for the buyer to fill.
 export function sourcingPrefill(p: Record<string, string | string[] | undefined>): Record<string, string> | undefined {
   const out: Record<string, string> = {};

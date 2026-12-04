@@ -49,11 +49,7 @@ export default async function TestDrivePage({ searchParams }: PageProps<"/test-d
           <WhatsAppButton />
         </>
       }
-      how={[
-        { title: "Select a car", text: "Any used car or commercial in stock.", more: ["Not sure which? Call or message us and we will suggest a few."] },
-        { title: "Choose a time", text: "A day and a time we are open.", more: ["About 30 minutes, longer if you want it."] },
-        { title: "Bring your licence", text: "We confirm by phone or email.", more: ["A full, valid driving licence is needed.", "Bring your insurance details if you have them.", "Trading in? Bring the car and we can value it on the day."] },
-      ]}
+      how="Select a car, choose a time and bring your licence. We confirm by phone or email."
     >
       <h2 className={subTitle}>Select a car</h2>
       <Form action="/test-drive" role="search" className="relative mt-4 sm:max-w-sm">

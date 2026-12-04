@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { FINANCE } from "@/lib/finance/finance.config";
-import { PRICE_STOPS } from "@/lib/stock/types";
 import { BAD_DRIVE_DAY, BAD_DRIVE_TIME, BAD_KM, driveDays, driveTimes, phoneError, BAD_REG, CONTACT_ERROR, PHONE_FOR_CONTACT_ERROR, EMAIL_FOR_CONTACT_ERROR, EMPLOYMENT, KM_PATTERN, LIMITS, REG_PATTERN, SOURCING_BODIES, SOURCING_CAR_ERROR } from "./constants";
 import { DAY } from "../time";
 import { dublinMs } from "@/lib/format";
@@ -67,18 +66,21 @@ const carText = {
   make: given(oneLine(z.string().trim().max(60, tooLong(60))).optional()),
   model: given(oneLine(z.string().trim().max(60, tooLong(60))).optional()),
 };
+const BAD_BUDGET = "Enter your budget in euros, numbers only.";
 // No carId key on the car-less types, so a forged one is dropped and snapshotCar stores no car (T-03-27).
 const sourcing = {
   ...carText,
   bodyType: given(z.enum(SOURCING_BODIES, { error: "Choose a type from the list." }).optional()),
+  // A typed figure in whole euros; commas and spaces are dropped, as with the deposit.
   budgetMax: given(
     z
       .string()
-      .refine((v) => PRICE_STOPS.slice(1).includes(Number(v)), "Choose a budget on the slider.") // the slider's steps (PriceRange)
+      .transform((v) => v.replace(/[,\s]/g, ""))
+      .pipe(z.string().regex(/^[1-9]\d{0,6}$/, BAD_BUDGET))
       .transform(Number)
       .optional(),
   ),
-  message: given(z.string({ error: "Tell us what you're looking for." }).trim().max(LIMITS.message, tooLong(LIMITS.message))),
+  message: given(z.string().trim().max(LIMITS.message, tooLong(LIMITS.message)).optional()),
 };
 
 // D-14: plain fields, no reg lookup. Commas in the mileage are stripped; the year is the car's, so up to next year.

@@ -13,15 +13,7 @@ export default async function FindACarPage({ searchParams }: PageProps<"/find-a-
     <LeadPage
       title="Find a car"
       intro="Can't see the car you want in stock? Tell us what you're looking for and we'll look for it."
-      how={[
-        {
-          title: "Tell us what you want",
-          text: "The make and model if you know them, your budget, and what matters to you.",
-          more: ["A make and model, or just the type of car", "Your budget, as a top figure", "Year, fuel and gearbox you prefer", "Colour, mileage or extras you must have", "Anything you want to avoid"],
-        },
-        { title: "We look for it", text: "We search for a car that fits what you asked for.", more: ["We use what you tell us, so the more you add, the better the match."] },
-        { title: "We get in touch", text: "If we find a match, we contact you. No obligation.", more: ["We reach you by the phone number or email you give us.", "There is no obligation to buy."] },
-      ]}
+      how="Tell us what you want, we look for it, and we get in touch if we find a match. No obligation."
     >
       <LeadPageForm form="sourcing" prefill={prefill} submitLabel="Find it for me" success={{ heading: "Thanks, we'll look for it.", body: "We'll get in touch if we find a match." }} />
     </LeadPage>

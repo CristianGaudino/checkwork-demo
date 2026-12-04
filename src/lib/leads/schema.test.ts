@@ -67,12 +67,13 @@ describe("leadSchema error copy (UI-SPEC)", () => {
 });
 
 describe("sourcing and general messages", () => {
-  it("needs a sourcing message, and takes only a budget from the list", () => {
-    const find = { ...base, type: "sourcing", make: "Toyota", message: "A small automatic" };
-    expect(errors({ ...find, message: " " }).message).toEqual(["Tell us what you're looking for."]);
+  it("takes a sourcing request with no message, and a budget typed in whole euros", () => {
+    const find = { ...base, type: "sourcing", make: "Toyota" };
+    expect(errors({ ...find, message: " " })).toEqual({});
     expect(leadSchema.parse({ ...find, budgetMax: "", make: "", bodyType: "SUV" })).not.toHaveProperty("carId");
-    expect(leadSchema.parse({ ...find, budgetMax: "20000" })).toMatchObject({ budgetMax: 20000 });
-    expect(errors({ ...find, budgetMax: "12345" }).budgetMax).toBeDefined();
+    expect(leadSchema.parse({ ...find, budgetMax: "20,000" })).toMatchObject({ budgetMax: 20000 });
+    expect(leadSchema.parse({ ...find, budgetMax: "12345" })).toMatchObject({ budgetMax: 12345 });
+    for (const bad of ["0", "-5", "20k", "12.50", "12345678"]) expect(errors({ ...find, budgetMax: bad }).budgetMax, bad).toEqual(["Enter your budget in euros, numbers only."]);
     expect(errors({ ...find, make: "a".repeat(61) }).make).toBeDefined();
   });
 
