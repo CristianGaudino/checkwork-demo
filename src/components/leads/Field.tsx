@@ -108,7 +108,7 @@ export function FieldError({ id, children }: { id?: string; children: React.Reac
 }
 
 // Name, then phone and email, at least one of which is needed (D-12).
-export function ContactFields({ bind }: { bind(name: string): FieldBinding }) {
+export function ContactFields({ bind, optIn = true }: { bind(name: string): FieldBinding; optIn?: boolean }) {
   const email = bind("email");
   const phone = bind("phone");
   const own = Boolean(phone.error); // Call me with no number: the phone's own message says it, so the "or an email" one goes
@@ -127,7 +127,8 @@ export function ContactFields({ bind }: { bind(name: string): FieldBinding }) {
           <PhoneField {...phone} invalid={both} describedBy={both ? `${either} ${email.id}-error` : either} />
           <Field {...email} error={email.error === CONTACT_ERROR && own ? undefined : email.error} label="Email" type="email" autoComplete="email" maxLength={LIMITS.email} enterKeyHint="next" describedBy={either} />
         </div>
-        <WhatsAppOptIn {...bind("whatsappOptIn")} />
+        {/* WhatsApp needs a number: the switch shows once there is one. */}
+        {optIn && phone.value && <WhatsAppOptIn {...bind("whatsappOptIn")} />}
       </div>
     </div>
   );

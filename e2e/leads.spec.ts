@@ -34,12 +34,19 @@ test("an enquiry from a car page ends on the thanks, and the next one starts emp
 
   await d.getByLabel("Name").fill("Test buyer");
   await d.getByLabel("Email", { exact: true }).fill("buyer@example.com");
+  const optIn = d.getByRole("switch", { name: "Send me updates on WhatsApp" });
+  await expect(optIn).toHaveCount(0); // WhatsApp needs a number
+  await d.getByLabel("Phone").fill("087 123 4567");
+  await expect(optIn).toBeVisible();
+  await d.getByLabel("Phone").fill("");
+  await expect(optIn).toHaveCount(0);
   await d.getByRole("checkbox").check();
   await d.getByRole("button", { name: "Send enquiry" }).click();
 
   const thanks = d.getByRole("heading", { name: "Thanks, we have your enquiry." });
   await expect(thanks).toBeVisible();
   await expect(thanks).toBeFocused();
+  await expect(d.getByText("We'll reply during opening hours.")).toBeVisible();
 
   await d.getByRole("button", { name: "Close" }).last().click();
   await expect(d).toBeHidden();
@@ -93,15 +100,13 @@ test.describe("with reduced motion", () => {
     await expect(d.getByRole("heading", { name: "Thanks, we have your enquiry." })).toBeFocused();
   });
 
-  test("a service panel that is closed unmounts its form", async ({ page }) => {
+  test("the service page has one form, open, and Book a service leads to it", async ({ page }) => {
     await page.goto("/service");
-    await page.waitForFunction(() => Object.keys(document.querySelector("main")!).some((k) => k.startsWith("__reactFiber")));
     const main = page.getByRole("main");
-    await main.getByRole("button", { name: /^Tyres/ }).click();
     await expect(main.locator("form")).toHaveCount(1);
-    await main.getByRole("button", { name: /^Tyres/ }).click();
-    await expect(main.getByRole("button", { name: /^Tyres/ })).toHaveAttribute("aria-expanded", "false");
-    await expect(main.locator("form")).toHaveCount(0);
+    await main.getByRole("link", { name: "Book a service" }).click();
+    await expect(page).toHaveURL(/#book$/);
+    await expect(main.getByText("What does it need?")).toBeInViewport();
   });
 });
 
@@ -243,6 +248,8 @@ test("Test drive asks for a day and a time, reaches the dealer dashboard as a bo
   await d.getByRole("button", { name: "Request test drive" }).click();
   await expect(d.getByRole("heading", { name: "Thanks, we have your request." })).toBeFocused();
   await expect(d.getByText(/ on \w+, \d+ \w+ at \d{1,2}(:\d{2})?(am|pm) by phone or email\.$/)).toBeVisible(); // the day and time asked for
+  await expect(d.getByText(/^Long Mile Road, Dublin 12/)).toBeVisible(); // where to come, and the way there
+  await expect(d.getByRole("link", { name: /^Get directions/ })).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\//);
   const sent = await leadSentTo("Drive booker");
   expect(sent.lead).toMatchObject({ type: "test_drive", carSlug: live.slug });
   expect(sent.lead.details).toHaveProperty("driveTime");

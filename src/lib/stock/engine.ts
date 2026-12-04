@@ -18,12 +18,19 @@ const SORTS: Record<SortKey, (a: Car, b: Car) => number> = {
   "km-asc": (a, b) => (knownKm(a) ?? Number.MAX_SAFE_INTEGER) - (knownKm(b) ?? Number.MAX_SAFE_INTEGER), // unknown km last
 };
 
+const NOT_EQUIPMENT = new Set(["history checked", "finance checked", "trade in accepted"]);
+const notEquipment = (f: string) => NOT_EQUIPMENT.has(f.toLowerCase());
+
 type Pick = (c: Car) => { value: string; label: string; parent?: string } | undefined;
 
 export function createStockEngine(input: Car[], { now = () => new Date() }: { now?: () => Date } = {}): StockProvider {
   // Drafts and hidden cars are not on the website at all: no list, page, count or sitemap has them, and their address is not found.
   // A kind the site no longer has (a stored "new" car, #271) is dropped here, so its link falls to the gone page like any car we no longer keep.
-  const cars = input.filter((c) => !c.listing && CONDITIONS.includes(c.condition ?? "used")).sort((a, b) => Number(b.id) - Number(a.id));
+  // The feed's trust lines ("History Checked") are not equipment: the car page and compare would list them as such (#299).
+  const cars = input
+    .filter((c) => !c.listing && CONDITIONS.includes(c.condition ?? "used"))
+    .map((c) => (c.features?.some(notEquipment) ? { ...c, features: c.features.filter((f) => !notEquipment(f)) } : c))
+    .sort((a, b) => Number(b.id) - Number(a.id));
   const bySlug = new Map(cars.map((c) => [c.slug, c]));
   const byId = new Map(cars.map((c) => [c.id, c]));
   // Kept off the Car objects so nothing internal leaks to callers.

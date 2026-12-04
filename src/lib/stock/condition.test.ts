@@ -19,6 +19,10 @@ describe("stock condition", () => {
     expect(await old.lookup("make-model-2020-5")).toBeNull();
     expect((await old.query(DEFAULT_QUERY)).cars.map((c) => c.id)).toEqual(["1"]);
   });
+  it("keeps the feed's trust lines out of the equipment", async () => {
+    const e = createStockEngine([car("6", { features: ["Bluetooth", "History Checked", "Finance Checked", "Trade in accepted"] })]);
+    expect((await e.getBySlug("make-model-2020-6"))?.features).toEqual(["Bluetooth"]);
+  });
   it("still opens any car by its link, whatever its kind", async () => {
     expect((await engine.getBySlug("make-model-2020-4"))?.id).toBe("4");
     expect((await engine.lookup("make-model-2020-4"))?.state).toBe("live");

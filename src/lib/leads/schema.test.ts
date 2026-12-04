@@ -101,7 +101,7 @@ describe("guided contact", () => {
     expect(topic("selling")).toEqual({});
     expect(topic("finance", { carId: "123" })).toEqual({});
     expect(topic("service", { serviceNeed: "warning-light", reg: "191-KY-1234", urgency: "this-week" })).toEqual({});
-    expect(topic("bought", { reg: "191-KY-1234", boughtWhen: "month", concern: "fault", urgency: "cant-drive", contactVia: "whatsapp", contactWhen: "evening" })).toEqual({});
+    expect(topic("bought", { reg: "191-KY-1234", boughtWhen: "month", concern: "fault", urgency: "cant-drive", contactVia: "whatsapp", contactWhen: "afternoon" })).toEqual({});
   });
   it("needs the message only for Something else", () => {
     expect(topic("other").message).toEqual(["Tell us how we can help."]);
