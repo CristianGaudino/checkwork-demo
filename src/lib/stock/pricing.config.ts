@@ -10,5 +10,6 @@ export const PRICING = {
     reduced: "Reduced by",
     financeFrom: "Estimate from",
     perMonth: "a month",
+    financeProduct: "on hire purchase", // the headline estimate is hire purchase, worked out as financeMonthlyEur says
   },
 } as const;

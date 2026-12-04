@@ -28,7 +28,7 @@ for (const [width, size] of [[360, "150%"], [320, "200%"], [412, "200%"]] as con
   });
 }
 
-test("with three cars picked the compare pill fits at 360px with 150% text, its Hide button on screen", async ({ page }) => {
+test("with three cars picked the compare pill fits at 360px with 150% text, its link on screen", async ({ page }) => {
   await page.goto("/used-cars");
   const paths = await page.locator("article h2 a").evaluateAll((as) => as.slice(0, 3).map((a) => a.getAttribute("href")!));
   for (const p of paths) {
@@ -40,11 +40,11 @@ test("with three cars picked the compare pill fits at 360px with 150% text, its 
   await page.goto("/used-cars");
   await enlarge(page);
   const bar = page.getByRole("region", { name: "Compare cars" });
-  await expect(bar).toContainText("3 of 3 to compare");
+  await expect(bar).toContainText("Compare (3)");
   const box = (await bar.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(360);
-  await expect(bar.getByRole("button", { name: "Hide" })).toBeInViewport({ ratio: 1 });
+  await expect(bar.getByRole("link", { name: "Compare (3)" })).toBeInViewport({ ratio: 1 });
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
 

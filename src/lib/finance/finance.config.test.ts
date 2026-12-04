@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { isProduction } from "@/lib/site";
-import { FINANCE, financeNotice, pcpEstimate, pcpFinalEur } from "./finance.config";
+import { FINANCE, depositError, financeNotice, pcpEstimate, pcpFinalEur, startTerm } from "./finance.config";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -47,4 +47,22 @@ test("the PCP example states its final payment, mileage and figures from the sam
 test("a cheap car's PCP example stays on its own price, without the deposit, rather than another car's", () => {
   const n = financeNotice(3500, "pcp"); // €3,000 down leaves less to borrow than the final payment
   expect(n).toContain("cash price €3,500.00, deposit €0.00, amount of credit €3,500.00");
+});
+
+test("switching product starts at that product's own term, so the calculator and the example show the same monthly figure", () => {
+  const pcp = FINANCE.pcp!;
+  expect(startTerm("hp")).toBe(FINANCE.defaults.termMonths);
+  expect(startTerm("pcp")).toBe(pcp.termMonths);
+  expect(pcp.terms).toContain(FINANCE.defaults.termMonths); // the case that went wrong: PCP offers HP's 48 months, yet its example is on 36
+  const money = (e: number) => `€${e.toLocaleString("en-IE", { minimumFractionDigits: 2 })}`;
+  const q = pcpEstimate(17950, 3000, startTerm("pcp"))!;
+  expect(financeNotice(17950, "pcp")).toContain(`${startTerm("pcp")} monthly payments of ${money(q.monthlyEur)}`);
+});
+
+test("a deposit at or over the price, or too big for PCP, is an error; a workable one is not", () => {
+  expect(depositError(10000, 10000, 48, "hp")).toBe("Deposit must be less than the price.");
+  expect(depositError(10000, 12000, 36, "pcp")).toBe("Deposit must be less than the price.");
+  expect(depositError(10000, 7000, 36, "pcp")).toMatch(/^Deposit is too high for PCP/); // leaves less to borrow than the final payment
+  expect(depositError(10000, 7000, 48, "hp")).toBeUndefined();
+  expect(depositError(10000, 0, 36, "pcp")).toBeUndefined();
 });

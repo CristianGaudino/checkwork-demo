@@ -76,7 +76,7 @@ test("saving in one tab updates another tab without a reload", async ({ context 
 
 test("saving and removing are announced by the toast, and a save's toast leads to the list", async ({ page }) => {
   await page.goto("/used-cars");
-  const live = page.locator("article").first().locator('[aria-live="polite"]');
+  const live = page.locator("article").first().locator('[aria-live="polite"]').first(); // the heart's; the compare button beside it has its own
   const toast = page.getByTestId("toast");
   await firstHeart(page).click();
   await expect(toast).toContainText("Saved");
