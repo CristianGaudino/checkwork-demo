@@ -85,6 +85,12 @@ test("/privacy keeps its copy on the shared frame, with no pill", async ({ page 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy policy");
   await expect(page.getByText("We keep each request for 12 months")).toBeVisible();
   await expect(page.getByText("Placeholder details")).toHaveCount(0);
+  // The dealer's email, postal address and company details wait for DEALER_FACTS_CONFIRMED; never a bracketed placeholder.
+  await expect(main(page).getByRole("link", { name: "contact page" }).first()).toHaveAttribute("href", "/contact");
+  for (const path of ["/privacy", "/terms"]) {
+    await page.goto(path);
+    expect(await page.locator("body").innerText(), path).not.toContain("[");
+  }
 });
 
 test("/contact gives the phone, WhatsApp, the hours under the map, and no address block", async ({ page }) => {

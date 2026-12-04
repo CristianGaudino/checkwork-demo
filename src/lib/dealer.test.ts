@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DEMO_REVIEWS } from "@/lib/reviews";
 import type { Reviews } from "@/lib/reviews";
-import { DEALER_ADDRESS, DEALER_FACTS_CONFIRMED, OPENING_HOURS, SERVICES } from "@/lib/site";
+import { DEALER_ADDRESS, DEALER_COMPANY, DEALER_FACTS_CONFIRMED, OPENING_HOURS, SERVICES } from "@/lib/site";
 import { dealerJsonLd, directionsUrl, formatHours, groupHours, mapEmbedUrl, mapQuery } from "./dealer";
 
 vi.mock("server-only", () => ({}));
@@ -87,8 +87,7 @@ describe("hours and map links", () => {
 });
 
 it("confirmed facts hold no bracketed placeholder", () => {
-  // Flipping DEALER_FACTS_CONFIRMED without the dealer's real facts fails here.
-  const bracketed = strings([DEALER_ADDRESS, OPENING_HOURS, SERVICES]).filter((s) => s.includes("["));
-  if (DEALER_FACTS_CONFIRMED) expect(bracketed).toEqual([]);
-  expect(strings({ a: [{ b: "[x]" }] })).toEqual(["[x]"]); // the scan reaches nested values
+  // Flipping DEALER_FACTS_CONFIRMED without the dealer's real facts fails here, as does a legal detail left empty.
+  const bracketed = strings([DEALER_ADDRESS, OPENING_HOURS, SERVICES, DEALER_COMPANY]).filter((s) => s.includes("[") || !s.trim());
+  if (DEALER_FACTS_CONFIRMED) expect(bracketed).toEqual([]);  expect(strings({ a: [{ b: "[x]" }] })).toEqual(["[x]"]); // the scan reaches nested values
 });
