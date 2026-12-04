@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 // Large text (Android font scale, iOS Dynamic Type): no public page scrolls sideways at 360px with 150% root text, or at 320px with 200% (#277).
-const ROUTES = ["/", "/used-cars", "/commercial", "/makes", "/reviews", "/faq", "/contact", "/about", "/finance", "/trade-in", "/sell-your-car", "/find-a-car", "/test-drive", "/service", "/warranty", "/saved", "/compare", "/privacy", "/terms"];
+const ROUTES = ["/", "/used-cars", "/commercial", "/makes", "/faq", "/contact", "/about", "/finance", "/trade-in", "/sell-your-car", "/find-a-car", "/test-drive", "/service", "/warranty", "/saved", "/compare", "/privacy", "/terms"];
 
 const enlarge = (page: Page, size = "150%") => page.evaluate((s) => (document.documentElement.style.fontSize = s), size);
 // clientWidth, not innerWidth: on the emulated phone the layout viewport grows to fit what overflows.

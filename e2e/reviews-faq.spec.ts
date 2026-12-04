@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { unfold } from "./open";
 
-test("the Reviews page shows Google's reviews as Google gives them, the rating, and the way to all of them", async ({ page }) => {
+test("/reviews is gone for good: it moves to the home page's reviews", async ({ page, request }) => {
+  const res = await request.get("/reviews", { maxRedirects: 0 });
+  expect(res.status()).toBe(308);
+  expect(res.headers().location).toBe("/#reviews");
   await page.goto("/reviews");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reviews");
-  await expect(page.getByRole("list", { name: "Google reviews" }).getByRole("listitem")).toHaveCount(10);
-  await expect(page.getByRole("link", { name: /See all on Google Maps/ })).toHaveAttribute("target", "_blank");
-  await expect(page.getByRole("link", { name: /review policy/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Leave a review on Google Maps/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/#reviews$/);
+  await expect(page.getByRole("heading", { name: "What customers say" })).toBeInViewport();
 });
 
 test("the Questions page answers from what the site says, one press opens an answer", async ({ page }) => {
@@ -21,13 +21,13 @@ test("the Questions page answers from what the site says, one press opens an ans
   expect(await page.evaluate(() => document.body.innerText.includes("—"))).toBe(false); // no em dashes on the site
 });
 
-test("both pages are in the menu and the footer, and hold at 320px", async ({ page }) => {
+test("Questions is in the footer, Reviews is not (#307), and the page holds at 320px", async ({ page }) => {
   await page.goto("/");
   const footer = await unfold(page.locator("footer"));
-  await expect(footer.getByRole("link", { name: "Reviews" })).toHaveAttribute("href", "/reviews");
+  await expect(footer.getByRole("link", { name: "Reviews" })).toHaveCount(0);
   await expect(footer.getByRole("link", { name: "Questions" })).toHaveAttribute("href", "/faq");
   await page.setViewportSize({ width: 320, height: 700 });
-  for (const path of ["/reviews", "/faq"]) {
+  for (const path of ["/faq"]) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
