@@ -1,5 +1,6 @@
 import { PRODUCT_LABELS, type FinanceProduct } from "@/lib/finance/finance.config";
 import { OPENING_HOURS } from "@/lib/site";
+import { dublinDay } from "@/lib/format";
 
 // The guided contact form (#176): what the buyer needs, a few taps about it, how to reach them. No zod here: the form imports this file,
 // and schema.ts, the dealer's email and the leads list read the same words.
@@ -35,11 +36,31 @@ export const CHOICES = {
   // A trade-in's condition (#306): taps, so the dealer gets the same few answers from every seller.
   warningLights: opts(["none", "None"], ["engine", "Engine light"], ["other", "Another light"]),
   serviceHistory: opts(["full", "Full"], ["part", "Part"], ["none", "None"]),
-  nctMonth: opts(...["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m) => [m.toLowerCase(), m]), ["unsure", "Not sure"]),
+  owners: opts(["1", "1"], ["2", "2"], ["3", "3"], ["4", "4 or more"], ["unsure", "Not sure"]),
   keys: opts(["1", "1"], ["2", "2"], ["3", "3 or more"]),
   damage: opts(["none", "None"], ["repaired", "Repaired"], ["not-repaired", "Not repaired"]),
 } as const;
 export type ChoiceKey = keyof typeof CHOICES;
+
+// When the trade-in's NCT is due (#306): a word, or a month stored as "YYYY-MM". An NCT is never due more than 2 years out, so the form
+// offers this month and the 23 after it (Irish time); the server takes last month to 25 months ahead, so a form left open over a month end
+// still sends.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const NCT_WORDS = opts(["unsure", "Not sure"], ["none", "No NCT yet"], ["expired", "Expired"]);
+const monthIndex = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1;
+const fromIndex = (i: number) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
+const thisMonth = (now: number) => monthIndex(dublinDay(now));
+/** The NCT answers the form offers: the words, then the months. */
+export const nctOptions = (now = Date.now()): Opt[] => [...NCT_WORDS, ...Array.from({ length: 24 }, (_, n) => fromIndex(thisMonth(now) + n)).map((v) => ({ value: v, label: nctLabel(v) }))];
+/** Whether the server takes an NCT answer. */
+export function nctDueOk(v: string, now = Date.now()): boolean {
+  if (NCT_WORDS.some((o) => o.value === v)) return true;
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) return false;
+  const n = monthIndex(v) - thisMonth(now);
+  return n >= -1 && n <= 25;
+}
+/** "Mar 2027", or the word. */
+export const nctLabel = (v: string) => NCT_WORDS.find((o) => o.value === v)?.label ?? (/^\d{4}-\d{2}$/.test(v) ? `${MONTHS[Number(v.slice(5, 7)) - 1]} ${v.slice(0, 4)}` : v);
 // Which urgency answers each topic offers.
 export const URGENCY_FOR: Record<"service" | "bought", string[]> = { service: ["this-week", "next-week", "no-rush"], bought: ["cant-drive", "this-week", "no-rush"] };
 
@@ -55,6 +76,7 @@ export function readable(key: string, value: string): string {
   if (key === "topic") return TOPICS.find((t) => t.id === value)?.label ?? value;
   if (key === "whatsappOptIn") return "Yes";
   if (key === "product") return PRODUCT_LABELS[value as FinanceProduct] ?? value;
+  if (key === "nctDue") return nctLabel(value);
   return key in CHOICES ? (word(key as ChoiceKey, value) ?? value) : value;
 }
 

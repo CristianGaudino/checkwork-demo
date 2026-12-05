@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 import { PHOTO_MIN_COUNT, PHOTO_MIN_ERROR } from "../src/lib/leads/constants";
 import { stubTurnstile } from "./turnstile";
 import { leadSentTo } from "./dash-stub";
+import { choose, optionLabels } from "./combo";
+import { nctOptions } from "../src/lib/leads/contact-topics";
 
 // Runs only on the local server with fake backends: it must never send a lead to a deployed site.
 test.skip(Boolean(process.env.E2E_BASE_URL), "Lead specs never run against a deployed site");
@@ -347,7 +349,12 @@ test("the condition is answered with taps, and a mileage in miles reaches the de
   const ask = (q: string, a: string) => page.getByRole("group", { name: q }).getByText(a, { exact: true }).click();
   await ask("Any warning lights on?", "Engine light");
   await ask("Service history", "Full");
-  await ask("When is the NCT due?", "Mar");
+  // The NCT is a list (no month input: desktop Firefox and Safari have none): the words, then this month and the 23 after it.
+  const nct = page.getByRole("combobox", { name: /When is the NCT due/ });
+  const months = nctOptions();
+  expect(await optionLabels(nct)).toEqual(["Choose", ...months.map((o) => o.label)]);
+  await choose(nct, months[5].label);
+  await ask("Number of owners", "2");
   await ask("How many keys?", "2");
   await ask("Any accident damage?", "None");
   await expect(page.getByRole("group", { name: "Any accident damage?" }).getByRole("radio", { name: "None" })).toBeChecked();
@@ -361,7 +368,7 @@ test("the condition is answered with taps, and a mileage in miles reaches the de
   await send(page).click();
   await expect(page.getByRole("heading", { name: "Thanks, we have your car details." })).toBeFocused();
   const { lead } = await leadSentTo(name);
-  expect(lead.details).toMatchObject({ mileage: 80467, miles: 50000, warningLights: "engine", serviceHistory: "full", nctMonth: "mar", keys: "2", damage: "none" });
+  expect(lead.details).toMatchObject({ mileage: 80467, miles: 50000, warningLights: "engine", serviceHistory: "full", nctDue: months[5].value, owners: "2", keys: "2", damage: "none" });
 });
 
 test("Enter in a field moves to the next step and never sends half the form", async ({ page }) => {

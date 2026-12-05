@@ -6,12 +6,12 @@ import { DETAIL_LABELS, TYPE_LABELS } from "./schema";
 import { readable, topicSubject, type Answers } from "./contact-topics";
 
 // The form stores keys and raw numbers; the dealer reads words and formatted figures.
-function show(key: string, value: unknown): string {
+function show(key: string, value: unknown, details: LeadRow["details"] = {}): string {
   const v = String(value);
+  if (key === "mileage" && details.miles !== undefined) return `${Number(v).toLocaleString("en-IE")} km (${Number(details.miles).toLocaleString("en-IE")} miles as typed)`;
   if (key === "employment") return EMPLOYMENT[v as keyof typeof EMPLOYMENT] ?? v;
   if (key === "intent") return v === "sell" ? "Sell the car" : "Trade it in";
   if (key === "mileage") return `${Number(v).toLocaleString("en-IE")} km`;
-  if (key === "miles") return `${Number(v).toLocaleString("en-IE")} miles`;
   if (key === "budgetMax" || key === "deposit") return fmtEur(Number(v));
   return readable(key, v);
 }
@@ -27,7 +27,7 @@ export function buildLeadEmail(row: LeadRow, opts: { demo: boolean; photoPaths?:
     `Name: ${row.name}`,
     row.phone && `Phone: ${row.phone}`,
     row.email && `Email: ${row.email}`,
-    ...Object.entries(DETAIL_LABELS).map(([k, label]) => row.details[k] !== undefined && `${label}: ${show(k, row.details[k])}`),
+    ...Object.entries(DETAIL_LABELS).map(([k, label]) => k !== "miles" && row.details[k] !== undefined && `${label}: ${show(k, row.details[k], row.details)}`),
     row.message && `Message:\n${row.message}`,
     row.carTitle && `Car: ${row.carTitle}`,
     row.carPriceEur !== null && `Price: ${priceLabel({ priceEur: row.carPriceEur })}`,

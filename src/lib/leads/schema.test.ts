@@ -2,6 +2,7 @@ import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { CONTACT_ERROR, EMAIL_FOR_CONTACT_ERROR, LIMITS, PHONE_FOR_CONTACT_ERROR } from "./constants";
 import { leadSchema } from "./schema";
+import { nctOptions } from "./contact-topics";
 
 const base = { type: "enquiry", carId: "123", clientRef: crypto.randomUUID(), sourcePath: "/used-cars/x", name: "Ann", phone: "087 123 4567", consent: "yes" };
 const errors = (input: Record<string, unknown>) => {
@@ -188,10 +189,10 @@ describe("trade-in (LED-04, D-14)", () => {
   });
 
   it("takes the condition answers only from their lists, and none is required (#306)", () => {
-    const answers = { warningLights: "engine", serviceHistory: "part", nctMonth: "mar", keys: "2", damage: "repaired" };
+    const answers = { warningLights: "engine", serviceHistory: "part", nctDue: nctOptions()[5].value, owners: "unsure", keys: "2", damage: "repaired" };
     expect(leadSchema.parse({ ...sell, ...answers })).toMatchObject(answers);
     expect(errors({ ...sell, warningLights: "", keys: "" })).toEqual({});
-    for (const [k, v] of [["warningLights", "smoke"], ["serviceHistory", "lost"], ["nctMonth", "march"], ["keys", "9"], ["damage", "yes"]]) expect(errors({ ...sell, [k]: v })[k], k).toBeDefined();
+    for (const [k, v] of [["warningLights", "smoke"], ["serviceHistory", "lost"], ["nctDue", "2027-13"], ["nctDue", "2000-01"], ["owners", "5"], ["keys", "9"], ["damage", "yes"]]) expect(errors({ ...sell, [k]: v })[k], k).toBeDefined();
   });
 });
 

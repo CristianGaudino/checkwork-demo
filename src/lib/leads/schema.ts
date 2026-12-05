@@ -3,7 +3,7 @@ import { FINANCE } from "@/lib/finance/finance.config";
 import { BAD_DRIVE_DAY, BAD_DRIVE_TIME, BAD_KM, driveDays, driveTimes, phoneError, BAD_REG, CONTACT_ERROR, PHONE_FOR_CONTACT_ERROR, EMAIL_FOR_CONTACT_ERROR, EMPLOYMENT, KM_PATTERN, KM_PER_MILE, LIMITS, REG_PATTERN, SOURCING_BODIES, SOURCING_CAR_ERROR } from "./constants";
 import { DAY } from "../time";
 import { dublinMs } from "@/lib/format";
-import { CHOICES, TOPIC_IDS } from "./contact-topics";
+import { CHOICES, TOPIC_IDS, nctDueOk } from "./contact-topics";
 import { CHANNELS, CHANNEL_LABELS } from "@/lib/visit-rules";
 import { CAR_ID } from "@/lib/visit-note";
 
@@ -111,7 +111,8 @@ const tradeIn = {
   ),
   warningLights: choice(CHOICES.warningLights.map((o) => o.value)),
   serviceHistory: choice(CHOICES.serviceHistory.map((o) => o.value)),
-  nctMonth: choice(CHOICES.nctMonth.map((o) => o.value)),
+  nctDue: given(z.string().refine((v) => nctDueOk(v), "Choose one of the options.").optional()),
+  owners: choice(CHOICES.owners.map((o) => o.value)),
   keys: choice(CHOICES.keys.map((o) => o.value)),
   damage: choice(CHOICES.damage.map((o) => o.value)),
 };
@@ -209,14 +210,15 @@ export const DETAIL_LABELS: Record<string, string> = {
   intent: "Wants to",
   reg: "Registration",
   mileage: "Mileage",
-  miles: "Typed as",
+  miles: "Miles as typed", // kept for the dashboard; the email puts it on the Mileage line
   make: "Make",
   model: "Model",
   bodyType: "Type of car",
   year: "Year",
   warningLights: "Warning lights",
   serviceHistory: "Service history",
-  nctMonth: "NCT due",
+  nctDue: "NCT due",
+  owners: "Owners",
   keys: "Keys",
   damage: "Accident damage",
   budgetMax: "Budget up to",

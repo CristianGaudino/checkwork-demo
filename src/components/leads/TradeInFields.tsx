@@ -1,7 +1,7 @@
 "use client";
 
 import { LIMITS, PHOTO_MIN_COUNT, PHOTO_MIN_ERROR, PHOTO_SLOTS } from "@/lib/leads/constants";
-import { CHOICES } from "@/lib/leads/contact-topics";
+import { CHOICES, nctOptions } from "@/lib/leads/contact-topics";
 import { Choice, ContactFields, Field, tidyOnBlur } from "./Field";
 import { tidyKm, tidyReg } from "@/lib/reg";
 import type { FieldBinding, FormStep, PhotoBinding } from "./LeadForm";
@@ -12,7 +12,7 @@ import { PhotoPicker } from "./PhotoPicker";
 // The same four for both doors: the car of ours it is against is an optional field on the last step (#306).
 export const TRADE_IN_STEPS: FormStep[] = [
   { title: "Your car", fields: ["reg", "mileage", "mileageUnit", "make", "model", "year"] },
-  { title: "Condition", fields: ["warningLights", "serviceHistory", "nctMonth", "keys", "damage", "message"] },
+  { title: "Condition", fields: ["warningLights", "serviceHistory", "nctDue", "owners", "keys", "damage", "message"] },
   { title: "Photos", fields: ["photos"], check: ({ photos }) => (photos < PHOTO_MIN_COUNT ? { photos: [PHOTO_MIN_ERROR] } : undefined) },
   { title: "Your details", fields: ["carId", "name", "phone", "email", "consent"] },
 ];
@@ -72,7 +72,9 @@ export function TradeInFields({ bind, photos, step, mode = "sell", cars = [] }: 
         <p className="text-body text-text-2">Tell us how the car really is. A valuation can change when we see it.</p>
         <Choice bind={bind("warningLights")} label="Any warning lights on?" options={CHOICES.warningLights} />
         <Choice bind={bind("serviceHistory")} label="Service history" options={CHOICES.serviceHistory} />
-        <Choice bind={bind("nctMonth")} label="When is the NCT due?" options={CHOICES.nctMonth} />
+        {/* A list, not a month input: desktop Firefox and Safari have none. "Choose" sends nothing, as an untapped question does. */}
+        <Field {...bind("nctDue")} label="When is the NCT due?" optional options={[{ value: "", label: "Choose" }, ...nctOptions()]} />
+        <Choice bind={bind("owners")} label="Number of owners" options={CHOICES.owners} />
         <Choice bind={bind("keys")} label="How many keys?" options={CHOICES.keys} />
         <Choice bind={bind("damage")} label="Any accident damage?" options={CHOICES.damage} />
         <Field {...bind("message")} label="Anything else we should know?" optional multiline maxLength={LIMITS.message} />
