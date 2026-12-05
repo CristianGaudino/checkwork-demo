@@ -1,18 +1,23 @@
 "use client";
 
+import { useState } from "react";
 import { LIMITS, PHOTO_MIN_COUNT, PHOTO_MIN_ERROR, PHOTO_SLOTS } from "@/lib/leads/constants";
 import { CHOICES, nctOptions } from "@/lib/leads/contact-topics";
 import { Choice, ContactFields, Field, tidyOnBlur } from "./Field";
 import { tidyKm, tidyReg } from "@/lib/reg";
 import type { FieldBinding, FormStep, PhotoBinding } from "./LeadForm";
 import { PhotoPicker } from "./PhotoPicker";
+import { ChevronDownIcon } from "@/components/stock/icons";
+
+// The condition's optional extras, folded under "More details (optional)" so the step stays short (#317).
+const MORE = ["serviceHistory", "nctDue", "owners", "keys"];
 
 // The trade-in is four short steps. What is typed is checked with the server's own rules (LeadForm runs validate.ts for the step's fields);
 // the photos are the one thing the rules cannot see in the typed values, so their count is checked here, with the server's number.
 // The same four for both doors: the car of ours it is against is an optional field on the last step (#306).
 export const TRADE_IN_STEPS: FormStep[] = [
   { title: "Your car", fields: ["reg", "mileage", "mileageUnit", "make", "model", "year"] },
-  { title: "Condition", fields: ["warningLights", "serviceHistory", "nctDue", "owners", "keys", "damage", "message"] },
+  { title: "Condition", fields: ["condition", "message", ...MORE] },
   { title: "Photos", fields: ["photos"], check: ({ photos }) => (photos < PHOTO_MIN_COUNT ? { photos: [PHOTO_MIN_ERROR] } : undefined) },
   { title: "Your details", fields: ["carId", "name", "phone", "email", "consent"] },
 ];
@@ -29,6 +34,11 @@ const UNITS = [
 // Every step stays in the form (hidden, not removed) so the send reads all of it; only the current one shows.
 export function TradeInFields({ bind, photos, step, mode = "sell", cars = [] }: { bind(name: string): FieldBinding; photos: PhotoBinding; step: number; mode?: TradeMode; cars?: [string, string][] }) {
   const unit = bind("mileageUnit");
+  // The extras open by themselves when one has a value (a restored draft) or an error (the server's), so nothing filled or wrong is hidden.
+  // Set as the open attribute in the same render, so a field the form focuses for its error is already showing. Fields in a closed
+  // <details> stay in the form, so they still send.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const mustShow = MORE.some((f) => bind(f).value || bind(f).error);
   return (
     <>
       <input type="hidden" name="intent" value={mode} />
@@ -68,16 +78,22 @@ export function TradeInFields({ bind, photos, step, mode = "sell", cars = [] }: 
         </div>
       </div>
 
-      <div hidden={step !== 1} className="enter flex flex-col gap-5">
-        <p className="text-body text-text-2">Tell us how the car really is. A valuation can change when we see it.</p>
-        <Choice bind={bind("warningLights")} label="Any warning lights on?" options={CHOICES.warningLights} />
-        <Choice bind={bind("serviceHistory")} label="Service history" options={CHOICES.serviceHistory} />
-        {/* A list, not a month input: desktop Firefox and Safari have none. "Choose" sends nothing, as an untapped question does. */}
-        <Field {...bind("nctDue")} label="When is the NCT due?" optional options={[{ value: "", label: "Choose" }, ...nctOptions()]} />
-        <Choice bind={bind("owners")} label="Number of owners" options={CHOICES.owners} />
-        <Choice bind={bind("keys")} label="How many keys?" options={CHOICES.keys} />
-        <Choice bind={bind("damage")} label="Any accident damage?" options={CHOICES.damage} />
-        <Field {...bind("message")} label="Anything else we should know?" optional multiline maxLength={LIMITS.message} />
+      <div hidden={step !== 1} className="enter flex flex-col gap-4">
+        <Choice bind={bind("condition")} label="Overall condition" options={CHOICES.condition} />
+        <Field {...bind("message")} label="Any damage or faults?" optional multiline maxLength={LIMITS.message} placeholder="Dents, scratches, warning lights, anything that needs fixing" />
+        <details open={moreOpen || mustShow} onToggle={(e) => setMoreOpen(e.currentTarget.open)} className="group border-t border-hairline">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 pt-1 text-body font-semibold [&::-webkit-details-marker]:hidden">
+            More details (optional)
+            <ChevronDownIcon className="size-5 shrink-0 text-text-2 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="flex flex-col gap-4 pt-2">
+            <Choice bind={bind("serviceHistory")} label="Service history" options={CHOICES.serviceHistory} />
+            {/* A list, not a month input: desktop Firefox and Safari have none. "Choose" sends nothing, as an untapped question does. */}
+            <Field {...bind("nctDue")} label="When is the NCT due?" options={[{ value: "", label: "Choose" }, ...nctOptions()]} />
+            <Choice bind={bind("owners")} label="Number of owners" options={CHOICES.owners} />
+            <Choice bind={bind("keys")} label="How many keys?" options={CHOICES.keys} />
+          </div>
+        </details>
       </div>
 
       <div hidden={step !== 2} className="enter flex flex-col gap-4">

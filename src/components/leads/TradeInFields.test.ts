@@ -46,7 +46,7 @@ describe("trade-in photos step", () => {
 describe("trade-in steps", () => {
   it("own the fields the server may name, so a server error can send the buyer back to the right step", () => {
     const owned = TRADE_IN_STEPS.flatMap((s) => s.fields);
-    for (const f of ["reg", "mileage", "mileageUnit", "make", "model", "year", "warningLights", "serviceHistory", "nctDue", "owners", "keys", "damage", "message", "photos", "carId", "name", "phone", "email", "consent"]) expect(owned, f).toContain(f);
+    for (const f of ["reg", "mileage", "mileageUnit", "make", "model", "year", "condition", "message", "serviceHistory", "nctDue", "owners", "keys", "photos", "carId", "name", "phone", "email", "consent"]) expect(owned, f).toContain(f);
   });
 });
 

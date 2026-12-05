@@ -189,10 +189,11 @@ describe("trade-in (LED-04, D-14)", () => {
   });
 
   it("takes the condition answers only from their lists, and none is required (#306)", () => {
-    const answers = { warningLights: "engine", serviceHistory: "part", nctDue: nctOptions()[5].value, owners: "unsure", keys: "2", damage: "repaired" };
+    const answers = { condition: "needs-work", serviceHistory: "part", nctDue: nctOptions()[5].value, owners: "unsure", keys: "2" };
     expect(leadSchema.parse({ ...sell, ...answers })).toMatchObject(answers);
-    expect(errors({ ...sell, warningLights: "", keys: "" })).toEqual({});
-    for (const [k, v] of [["warningLights", "smoke"], ["serviceHistory", "lost"], ["nctDue", "2027-13"], ["nctDue", "2000-01"], ["owners", "5"], ["keys", "9"], ["damage", "yes"]]) expect(errors({ ...sell, [k]: v })[k], k).toBeDefined();
+    expect(errors({ ...sell, condition: "", keys: "" })).toEqual({});
+    for (const [k, v] of [["condition", "poor"], ["serviceHistory", "lost"], ["nctDue", "2027-13"], ["nctDue", "2000-01"], ["owners", "5"], ["keys", "9"]]) expect(errors({ ...sell, [k]: v })[k], k).toBeDefined();
+    expect(leadSchema.parse({ ...sell, warningLights: "engine", damage: "repaired" })).not.toHaveProperty("warningLights"); // the dropped questions are not stored
   });
 });
 

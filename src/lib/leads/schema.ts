@@ -109,12 +109,11 @@ const tradeIn = {
       .refine((y) => y >= 1900 && y <= nextYear(), { error: () => `Enter a year from 1900 to ${nextYear()}.` })
       .optional(),
   ),
-  warningLights: choice(CHOICES.warningLights.map((o) => o.value)),
+  condition: choice(CHOICES.condition.map((o) => o.value)),
   serviceHistory: choice(CHOICES.serviceHistory.map((o) => o.value)),
   nctDue: given(z.string().refine((v) => nctDueOk(v), "Choose one of the options.").optional()),
   owners: choice(CHOICES.owners.map((o) => o.value)),
   keys: choice(CHOICES.keys.map((o) => o.value)),
-  damage: choice(CHOICES.damage.map((o) => o.value)),
 };
 const toKm = (miles: number) => Math.round(miles * KM_PER_MILE);
 
@@ -215,12 +214,11 @@ export const DETAIL_LABELS: Record<string, string> = {
   model: "Model",
   bodyType: "Type of car",
   year: "Year",
-  warningLights: "Warning lights",
+  condition: "Condition",
   serviceHistory: "Service history",
   nctDue: "NCT due",
   owners: "Owners",
   keys: "Keys",
-  damage: "Accident damage",
   budgetMax: "Budget up to",
   product: "Finance",
   deposit: "Deposit",

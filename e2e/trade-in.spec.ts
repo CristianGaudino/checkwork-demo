@@ -347,7 +347,14 @@ test("the condition is answered with taps, and a mileage in miles reaches the de
   await next(page).click();
   await expect(page.getByRole("heading", { name: /^Step 2 of 4/ })).toBeVisible();
   const ask = (q: string, a: string) => page.getByRole("group", { name: q }).getByText(a, { exact: true }).click();
-  await ask("Any warning lights on?", "Engine light");
+  await ask("Overall condition", "Good");
+  await expect(page.getByRole("group", { name: "Overall condition" }).getByRole("radio", { name: "Good" })).toBeChecked();
+  await page.getByLabel(/^Any damage or faults/).fill("Small dent on the rear bumper");
+  // The extras are folded away until asked for.
+  const more = page.locator("details", { hasText: "More details (optional)" });
+  await expect(more).not.toHaveAttribute("open");
+  await expect(page.getByRole("group", { name: "Number of owners" })).toBeHidden();
+  await more.locator("summary").click();
   await ask("Service history", "Full");
   // The NCT is a list (no month input: desktop Firefox and Safari have none): the words, then this month and the 23 after it.
   const nct = page.getByRole("combobox", { name: /When is the NCT due/ });
@@ -356,8 +363,8 @@ test("the condition is answered with taps, and a mileage in miles reaches the de
   await choose(nct, months[5].label);
   await ask("Number of owners", "2");
   await ask("How many keys?", "2");
-  await ask("Any accident damage?", "None");
-  await expect(page.getByRole("group", { name: "Any accident damage?" }).getByRole("radio", { name: "None" })).toBeChecked();
+  await more.locator("summary").click(); // folded again: what is in it still sends
+  await expect(more).not.toHaveAttribute("open");
   await next(page).click();
   await addPhotos(page);
   await next(page).click();
@@ -368,7 +375,23 @@ test("the condition is answered with taps, and a mileage in miles reaches the de
   await send(page).click();
   await expect(page.getByRole("heading", { name: "Thanks, we have your car details." })).toBeFocused();
   const { lead } = await leadSentTo(name);
-  expect(lead.details).toMatchObject({ mileage: 80467, miles: 50000, warningLights: "engine", serviceHistory: "full", nctDue: months[5].value, owners: "2", keys: "2", damage: "none" });
+  expect(lead.details).toMatchObject({ mileage: 80467, miles: 50000, condition: "good", serviceHistory: "full", nctDue: months[5].value, owners: "2", keys: "2" });
+  expect(lead.message).toBe("Small dent on the rear bumper");
+});
+
+test("More details opens by itself when a kept draft has an answer in it, so nothing filled is hidden", async ({ page }) => {
+  await open(page);
+  await toStep(page, 2);
+  const more = page.locator("details", { hasText: "More details (optional)" });
+  await more.locator("summary").click();
+  await page.getByRole("group", { name: "How many keys?" }).getByText("2", { exact: true }).click();
+  await more.locator("summary").click();
+  await expect(more).not.toHaveAttribute("open");
+  await page.reload();
+  await page.waitForFunction(() => Object.keys(document.querySelector("form")!).some((k) => k.startsWith("__reactFiber")));
+  await expect(page.getByRole("heading", { name: /^Step 2 of 4/ })).toBeVisible();
+  await expect(more).toHaveAttribute("open");
+  await expect(page.getByRole("group", { name: "How many keys?" }).getByRole("radio", { name: "2" })).toBeChecked();
 });
 
 test("Enter in a field moves to the next step and never sends half the form", async ({ page }) => {

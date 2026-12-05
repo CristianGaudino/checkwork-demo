@@ -34,11 +34,10 @@ export const CHOICES = {
   contactVia: opts(["call", "Call me"], ["whatsapp", "WhatsApp"], ["email", "Email me"]),
   contactWhen: callbackTimes(),
   // A trade-in's condition (#306): taps, so the dealer gets the same few answers from every seller.
-  warningLights: opts(["none", "None"], ["engine", "Engine light"], ["other", "Another light"]),
+  condition: opts(["excellent", "Excellent"], ["good", "Good"], ["fair", "Fair"], ["needs-work", "Needs work"]),
   serviceHistory: opts(["full", "Full"], ["part", "Part"], ["none", "None"]),
   owners: opts(["1", "1"], ["2", "2"], ["3", "3"], ["4", "4 or more"], ["unsure", "Not sure"]),
   keys: opts(["1", "1"], ["2", "2"], ["3", "3 or more"]),
-  damage: opts(["none", "None"], ["repaired", "Repaired"], ["not-repaired", "Not repaired"]),
 } as const;
 export type ChoiceKey = keyof typeof CHOICES;
 
