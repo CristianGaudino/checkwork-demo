@@ -1,10 +1,9 @@
 import { z } from "zod";
 import { FINANCE } from "@/lib/finance/finance.config";
-import { PRICE_STOPS } from "@/lib/stock/types";
-import { BAD_DRIVE_DAY, BAD_DRIVE_TIME, BAD_KM, driveDays, driveTimes, phoneError, BAD_REG, CONTACT_ERROR, PHONE_FOR_CONTACT_ERROR, EMAIL_FOR_CONTACT_ERROR, EMPLOYMENT, KM_PATTERN, LIMITS, REG_PATTERN, SOURCING_BODIES, SOURCING_CAR_ERROR } from "./constants";
+import { BAD_DRIVE_DAY, BAD_DRIVE_TIME, BAD_KM, driveDays, driveTimes, phoneError, BAD_REG, CONTACT_ERROR, PHONE_FOR_CONTACT_ERROR, EMAIL_FOR_CONTACT_ERROR, EMPLOYMENT, KM_PATTERN, KM_PER_MILE, LIMITS, REG_PATTERN, SOURCING_BODIES, SOURCING_CAR_ERROR } from "./constants";
 import { DAY } from "../time";
 import { dublinMs } from "@/lib/format";
-import { CHOICES, TOPIC_IDS } from "./contact-topics";
+import { CHOICES, TOPIC_IDS, nctDueOk } from "./contact-topics";
 import { CHANNELS, CHANNEL_LABELS } from "@/lib/visit-rules";
 import { CAR_ID } from "@/lib/visit-note";
 
@@ -67,18 +66,21 @@ const carText = {
   make: given(oneLine(z.string().trim().max(60, tooLong(60))).optional()),
   model: given(oneLine(z.string().trim().max(60, tooLong(60))).optional()),
 };
+const BAD_BUDGET = "Enter your budget in euros, numbers only.";
 // No carId key on the car-less types, so a forged one is dropped and snapshotCar stores no car (T-03-27).
 const sourcing = {
   ...carText,
   bodyType: given(z.enum(SOURCING_BODIES, { error: "Choose a type from the list." }).optional()),
+  // A typed figure in whole euros; commas and spaces are dropped, as with the deposit.
   budgetMax: given(
     z
       .string()
-      .refine((v) => PRICE_STOPS.slice(1).includes(Number(v)), "Choose a budget on the slider.") // the slider's steps (PriceRange)
+      .transform((v) => v.replace(/[,\s]/g, ""))
+      .pipe(z.string().regex(/^[1-9]\d{0,6}$/, BAD_BUDGET))
       .transform(Number)
       .optional(),
   ),
-  message: given(z.string({ error: "Tell us what you're looking for." }).trim().max(LIMITS.message, tooLong(LIMITS.message))),
+  message: given(z.string().trim().max(LIMITS.message, tooLong(LIMITS.message)).optional()),
 };
 
 // D-14: plain fields, no reg lookup. Commas in the mileage are stripped; the year is the car's, so up to next year.
@@ -97,6 +99,7 @@ const tradeIn = {
       .pipe(z.string().regex(KM_PATTERN, BAD_KM))
       .transform(Number),
   ),
+  mileageUnit: given(z.enum(["km", "miles"]).optional()),
   ...carText,
   year: given(
     z
@@ -106,7 +109,13 @@ const tradeIn = {
       .refine((y) => y >= 1900 && y <= nextYear(), { error: () => `Enter a year from 1900 to ${nextYear()}.` })
       .optional(),
   ),
+  condition: choice(CHOICES.condition.map((o) => o.value)),
+  serviceHistory: choice(CHOICES.serviceHistory.map((o) => o.value)),
+  nctDue: given(z.string().refine((v) => nctDueOk(v), "Choose one of the options.").optional()),
+  owners: choice(CHOICES.owners.map((o) => o.value)),
+  keys: choice(CHOICES.keys.map((o) => o.value)),
 };
+const toKm = (miles: number) => Math.round(miles * KM_PER_MILE);
 
 // D-17: deposit, term and employment. An application is made from a car page, which sends the car's id; the price comes from the car.
 // With PCP on, the type of finance too (none is hire purchase, as before), and a PCP term must be one PCP offers.
@@ -157,7 +166,11 @@ export const leadSchema = z
       // A call or a WhatsApp needs a number to reach, an email needs an address.
       .refine((d) => !(d.contactVia === "call" || d.contactVia === "whatsapp") || Boolean(d.phone), { path: ["phone"], message: PHONE_FOR_CONTACT_ERROR, when: (p) => typeof p.value === "object" && p.value !== null })
       .refine((d) => d.contactVia !== "email" || Boolean(d.email), { path: ["email"], message: EMAIL_FOR_CONTACT_ERROR, when: (p) => typeof p.value === "object" && p.value !== null }),
-    z.object({ type: z.literal("trade_in"), ...contact, ...tradeIn }),
+    // Miles become km here, so everything after (the row, the email, the dashboard) has km; the typed miles are kept beside them.
+    z
+      .object({ type: z.literal("trade_in"), ...contact, ...tradeIn })
+      .refine((d) => d.mileageUnit !== "miles" || typeof d.mileage !== "number" || KM_PATTERN.test(String(toKm(d.mileage))), { path: ["mileage"], message: BAD_KM, when: (p) => typeof p.value === "object" && p.value !== null })
+      .transform(({ mileageUnit, ...d }) => (mileageUnit === "miles" ? { ...d, mileage: toKm(d.mileage), miles: d.mileage } : d)),
     z
       .object({ type: z.literal("finance"), ...contact, ...finance })
       .refine((d) => typeof d.term !== "number" || Boolean((d.product === "pcp" ? FINANCE.pcp?.terms : FINANCE.terms)?.includes(d.term)), { path: ["term"], message: "Choose a term from the list.", when: (p) => typeof p.value === "object" && p.value !== null }),
@@ -196,10 +209,16 @@ export const DETAIL_LABELS: Record<string, string> = {
   intent: "Wants to",
   reg: "Registration",
   mileage: "Mileage",
+  miles: "Miles as typed", // kept for the dashboard; the email puts it on the Mileage line
   make: "Make",
   model: "Model",
   bodyType: "Type of car",
   year: "Year",
+  condition: "Condition",
+  serviceHistory: "Service history",
+  nctDue: "NCT due",
+  owners: "Owners",
+  keys: "Keys",
   budgetMax: "Budget up to",
   product: "Finance",
   deposit: "Deposit",

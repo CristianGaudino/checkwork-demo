@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { PHOTO_MIN_COUNT, PHOTO_MIN_ERROR } from "../src/lib/leads/constants";
 import { stubTurnstile } from "./turnstile";
+import { leadSentTo } from "./dash-stub";
+import { choose, optionLabels } from "./combo";
+import { nctOptions } from "../src/lib/leads/contact-topics";
 
 // Runs only on the local server with fake backends: it must never send a lead to a deployed site.
 test.skip(Boolean(process.env.E2E_BASE_URL), "Lead specs never run against a deployed site");
@@ -72,29 +75,17 @@ async function encodeTo(page: Page, bytes: number, ms = 0) {
   );
 }
 
-// The phone is the default device here: the form starts under the title, and How it works follows it. From 640px the steps sit above.
-test("on a phone the form comes first and How it works follows it; from 640px the steps sit above the form", async ({ page }) => {
-  await open(page);
-  const form = page.locator("main form").first();
-  const how = page.locator("ol", { hasText: "Send photos" });
-  const top = async (l: typeof form) => (await l.boundingBox())!.y;
-  await expect(page.getByRole("heading", { level: 2, name: "How it works" })).toBeVisible();
-  expect(await top(form)).toBeLessThan(await top(how));
-  await page.setViewportSize({ width: 1024, height: 900 });
-  expect(await top(how)).toBeLessThan(await top(form));
-});
-
 test("it is a trade-in valuation page that explains itself, in four steps, with a plain registration box", async ({ page }) => {
   await open(page);
   await expect(page.getByRole("heading", { level: 1, name: "Sell your car" })).toBeVisible();
-  // The three steps sit open, with the notes under the step they belong to: nothing to tap, and no column of tips beside the form.
-  const how = page.locator("ol", { hasText: "Send photos" });
-  await expect(how.locator("details")).toHaveCount(0);
-  await expect(how.getByText(new RegExp(`The ${PHOTO_MIN_COUNT} we need: Front.*Passenger's side\.$`))).toBeVisible(); // the angles in one line, not one each
-  await expect(how.getByText("Include photos of any damage, even small marks.")).toBeVisible();
-  await expect(how.getByText("The offer is an estimate until we see the car.")).toBeVisible();
+  // How it works is one line above the form; the photo step itself names the photos.
+  await expect(page.getByText("Tell us about your car, send photos, and we call or email with an offer.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Required photos" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Good to know" })).toHaveCount(0);
+  // What a seller must know comes after the form, so the form still starts under the title.
+  const notes = page.getByRole("region", { name: "Good to know" });
+  await expect(notes.getByText("The offer is an estimate until we see the car.")).toBeVisible();
+  const [form, after] = await Promise.all([page.locator("[data-wells]").boundingBox(), notes.boundingBox()]);
+  expect(after!.y).toBeGreaterThan(form!.y + form!.height);
   await expect(page.getByText("Four short steps")).toHaveCount(0);
   await expect(page.getByText("Prefer to talk?")).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Progress" }).getByRole("listitem")).toHaveCount(4);
@@ -312,6 +303,7 @@ test("on a phone the photo slots are two across and all the same height (#292)",
   await open(page);
   await toStep(page, 3);
   const slots = page.getByRole("button", { name: /^Add photo: / });
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished))); // the step's enter animation moves the boxes
   const boxes = await Promise.all((await slots.all()).map((b) => b.boundingBox()));
   expect(new Set(boxes.slice(0, 4).map((b) => Math.round(b!.y))).size).toBe(2); // two rows for four slots
   expect(new Set(boxes.map((b) => Math.round(b!.height))).size).toBe(1);
@@ -344,6 +336,62 @@ test("arriving at the last step sends nothing and shows no errors", async ({ pag
   expect(posts).toEqual([]);
   await expect(page.getByRole("alert").filter({ hasText: "attention" })).toHaveCount(0);
   await expect(page.getByLabel("Name", { exact: true })).not.toBeFocused();
+});
+
+// #306, #304: the condition is a few taps and a note; a mileage in miles reaches the dealer in km.
+test("the condition is answered with taps, and a mileage in miles reaches the dealer as km", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("Registration", { exact: true }).fill("191-KY-1234");
+  await page.getByLabel("Mileage", { exact: true }).fill("50,000");
+  await page.getByRole("radiogroup", { name: "Mileage in" }).getByText("miles", { exact: true }).click();
+  await next(page).click();
+  await expect(page.getByRole("heading", { name: /^Step 2 of 4/ })).toBeVisible();
+  const ask = (q: string, a: string) => page.getByRole("group", { name: q }).getByText(a, { exact: true }).click();
+  await ask("Overall condition", "Good");
+  await expect(page.getByRole("group", { name: "Overall condition" }).getByRole("radio", { name: "Good" })).toBeChecked();
+  await page.getByLabel(/^Any damage or faults/).fill("Small dent on the rear bumper");
+  // The extras are folded away until asked for.
+  const more = page.locator("details", { hasText: "More details (optional)" });
+  await expect(more).not.toHaveAttribute("open");
+  await expect(page.getByRole("group", { name: "Number of owners" })).toBeHidden();
+  await more.locator("summary").click();
+  await ask("Service history", "Full");
+  // The NCT is a list (no month input: desktop Firefox and Safari have none): the words, then this month and the 23 after it.
+  const nct = page.getByRole("combobox", { name: /When is the NCT due/ });
+  const months = nctOptions();
+  expect(await optionLabels(nct)).toEqual(["Choose", ...months.map((o) => o.label)]);
+  await choose(nct, months[5].label);
+  await ask("Number of owners", "2");
+  await ask("How many keys?", "2");
+  await more.locator("summary").click(); // folded again: what is in it still sends
+  await expect(more).not.toHaveAttribute("open");
+  await next(page).click();
+  await addPhotos(page);
+  await next(page).click();
+  await expect(page.getByRole("heading", { name: /^Step 4 of 4/ })).toBeVisible();
+  const name = `Miles seller ${Date.now()}`;
+  await contact(page);
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await send(page).click();
+  await expect(page.getByRole("heading", { name: "Thanks, we have your car details." })).toBeFocused();
+  const { lead } = await leadSentTo(name);
+  expect(lead.details).toMatchObject({ mileage: 80467, miles: 50000, condition: "good", serviceHistory: "full", nctDue: months[5].value, owners: "2", keys: "2" });
+  expect(lead.message).toBe("Small dent on the rear bumper");
+});
+
+test("More details opens by itself when a kept draft has an answer in it, so nothing filled is hidden", async ({ page }) => {
+  await open(page);
+  await toStep(page, 2);
+  const more = page.locator("details", { hasText: "More details (optional)" });
+  await more.locator("summary").click();
+  await page.getByRole("group", { name: "How many keys?" }).getByText("2", { exact: true }).click();
+  await more.locator("summary").click();
+  await expect(more).not.toHaveAttribute("open");
+  await page.reload();
+  await page.waitForFunction(() => Object.keys(document.querySelector("form")!).some((k) => k.startsWith("__reactFiber")));
+  await expect(page.getByRole("heading", { name: /^Step 2 of 4/ })).toBeVisible();
+  await expect(more).toHaveAttribute("open");
+  await expect(page.getByRole("group", { name: "How many keys?" }).getByRole("radio", { name: "2" })).toBeChecked();
 });
 
 test("Enter in a field moves to the next step and never sends half the form", async ({ page }) => {

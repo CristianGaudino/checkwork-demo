@@ -77,24 +77,24 @@ export const EMPLOYMENT = { employed: "Employed", self_employed: "Self-employed"
 
 // The trade-in's two required answers, shared so the stepped form can check a step before the server sees it (D-14).
 export const BAD_REG = "Enter the registration as shown on the car.";
-export const BAD_KM = "Enter the mileage in km, numbers only.";
+export const BAD_KM = "Enter the mileage, numbers only.";
+// UK imports show miles: a mileage typed in miles is stored in km (schema.ts), the only unit the dealer sees.
+export const KM_PER_MILE = 1.609344;
 // A plausible plate, Irish or not: letters and digits (both), spaces or hyphens, up to 12. Checked after uppercasing.
 export const REG_PATTERN = /^(?=.*[A-Z])(?=.*\d)[A-Z0-9 -]{2,12}$/;
 export const KM_PATTERN = /^\d{1,6}$/;
 
 // Trade-in photos: at least this many are needed to value a car, and more is better. The slots are what to photograph, in the order a
-// buyer is asked for them (the photo step shows one empty slot for each, and the page lists them). Shared so the two never differ.
+// buyer is asked for them (the photo step shows one empty slot for each). Shared so the two never differ.
 export const PHOTO_MIN_COUNT = 4;
 export const PHOTO_MIN_ERROR = `Add at least ${PHOTO_MIN_COUNT} photos so we can value the car.`;
-// Which lead types take photos, and how many: a trade-in needs the car shown (at least 4, up to 12); a find-a-car request may show up to 6
-// cars the buyer likes, and none is fine. Read by the form and by the server, so they never differ.
-export const PHOTO_LIMITS = { trade_in: { min: PHOTO_MIN_COUNT, max: PHOTO_MAX_COUNT }, sourcing: { min: 0, max: 6 } } as const;
+// Which lead types take photos, and how many: a trade-in needs the car shown (at least 4, up to 12). Read by the form and by the server, so
+// they never differ.
+export const PHOTO_LIMITS = { trade_in: { min: PHOTO_MIN_COUNT, max: PHOTO_MAX_COUNT } } as const;
 /** A lead type's photo limits, or undefined if it takes none. */
 export const photoLimits = (type: string): { min: number; max: number } | undefined =>
   Object.hasOwn(PHOTO_LIMITS, type) ? PHOTO_LIMITS[type as keyof typeof PHOTO_LIMITS] : undefined;
 export const PHOTO_SLOTS = ["Front", "Back", "Driver's side", "Passenger's side", "Interior front", "Interior back", "Dashboard and mileage", "Any damage"];
-// What the pages say about photos, in step with the picker: its first PHOTO_MIN_COUNT slots are required, the rest recommended.
-export const PHOTO_NOTES = [`The ${PHOTO_MIN_COUNT} we need: ${PHOTO_SLOTS.slice(0, PHOTO_MIN_COUNT).join(", ")}.`, `More is better: ${PHOTO_SLOTS.slice(PHOTO_MIN_COUNT).filter((s) => s !== "Any damage").join(", ")}.`, "Include photos of any damage, even small marks."];
 
 // Test drives (a booking is a lead with a day and a time), the same rules for the website and the dashboard. The days and hours come from
 // OPENING_HOURS, so they never disagree with the opening times on the site. Slots start when we open and stop an hour before we close.

@@ -270,23 +270,13 @@ describe("processLead bot checks (D-05)", () => {
     expect(getCar).not.toHaveBeenCalled();
   });
 
-  it("takes up to 6 photos with a find-a-car request, under its own folder, and refuses a 7th", async () => {
-    const jpg = () => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "car.jpg");
-    const form = (n: number) => {
-      const fd = enquiryForm({ type: "sourcing", sourcePath: "/find-a-car", make: "Audi", message: "Something like this" });
-      fd.delete("carId");
-      for (let i = 0; i < n; i++) fd.append("photos", jpg());
-      return fd;
-    };
+  it("stores no photos with a find-a-car request, even forged ones", async () => {
+    const fd = enquiryForm({ type: "sourcing", sourcePath: "/find-a-car", make: "Audi" });
+    fd.delete("carId");
+    fd.append("photos", new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "car.jpg"));
     const { deps, rows } = fakeDeps();
-    expect(await processLead(form(0), ctx, deps)).toEqual({ status: "ok" }); // none is fine
-    expect(rows[0].photoKeys).toEqual([]);
-    expect(await processLead(form(6), ctx, deps)).toEqual({ status: "ok" });
-    expect(rows[1].photoKeys).toHaveLength(6);
-    expect(rows[1].photoKeys.every((k) => k.startsWith(`sourcing/${rows[1].id}/`))).toBe(true);
-    const r = await processLead(form(7), ctx, deps);
-    expect(r).toMatchObject({ status: "invalid", fieldErrors: { photos: ["You can add up to 6 photos."] } });
-    expect(rows).toHaveLength(2);
+    expect(await processLead(fd, ctx, deps)).toEqual({ status: "ok" });
+    expect(rows[0]).toMatchObject({ message: null, photoKeys: [] });
   });
 
   it("stores a general message with no car and no details, and emails it", async () => {
@@ -313,6 +303,18 @@ describe("processLead bot checks (D-05)", () => {
     expect(rows[0].details).toEqual({ intent: "sell", reg: "191-KY-1234", mileage: 120500 });
     expect(getCar).not.toHaveBeenCalled();
     expect(mail[0].subject).toBe("[DEMO] Car to buy from a seller"); // no reg in the subject (T-03-29)
+  });
+
+  it("stores a mileage typed in miles as km with the miles beside it, and the condition answers as their keys (#304, #306)", async () => {
+    const { deps, rows } = fakeDeps();
+    const toDash = vi.fn(async () => {});
+    deps.toDash = toDash;
+    const fd = enquiryForm({ type: "trade_in", sourcePath: "/sell-your-car", intent: "sell", reg: "191-ky-1234", mileage: "50,000", mileageUnit: "miles", condition: "good", keys: "2" });
+    fd.delete("carId");
+    for (let i = 0; i < PHOTO_MIN_COUNT; i++) fd.append("photos", new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], `p${i}.jpg`));
+    expect(await processLead(fd, ctx, deps)).toEqual({ status: "ok" });
+    expect(rows[0].details).toEqual({ intent: "sell", reg: "191-KY-1234", mileage: 80467, miles: 50000, condition: "good", keys: "2" });
+    expect(toDash).toHaveBeenCalledWith(expect.objectContaining({ details: rows[0].details }), true); // the dashboard gets km too
   });
 
   it("a valuation with no photos is refused", async () => {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CompareCards, CompareUnitToggle } from "@/components/compare/CompareCards";
+import { CompareCards } from "@/components/compare/CompareCards";
 import { pageMain } from "@/components/ui";
 import { PageHeading } from "@/components/PageHeading";
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Compare cars", robots: { index: fals
 export default function ComparePage() {
   return (
     <main className={pageMain}>
-      <PageHeading title="Compare cars" intro="Compare up to three cars side by side." actions={<CompareUnitToggle />} />
+      <PageHeading title="Compare cars" intro="Compare up to three cars side by side." />
       <div className="mt-6 min-h-[28rem]">
         <CompareCards />
       </div>

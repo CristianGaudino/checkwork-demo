@@ -111,6 +111,18 @@ const watchBusy = (page: Page) =>
     }).observe(document.documentElement, { childList: true, subtree: true, attributes: true });
   });
 
+for (const width of [360, 390]) {
+  test(`at ${width}px Filters and Sort sit side by side on one line (#308)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/used-cars");
+    const filters = (await page.getByRole("button", { name: /^Filters/ }).boundingBox())!;
+    const sort = (await page.getByRole("combobox", { name: "Sort" }).boundingBox())!;
+    expect(Math.round(sort.y)).toBe(Math.round(filters.y));
+    expect(sort.x).toBeGreaterThan(filters.x + filters.width);
+    expect(sort.x + sort.width).toBeLessThanOrEqual(width);
+  });
+}
+
 test("sort replaces the URL and dims the old results, never a skeleton", async ({ page }) => {
   await page.goto("/used-cars");
   await page.waitForLoadState("load");

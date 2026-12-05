@@ -5,7 +5,6 @@ import { LeadPage } from "@/components/leads/LeadPage";
 import { LeadPageForm } from "@/components/leads/LeadPageForm";
 import { PageCar } from "@/components/PageHeading";
 import { showroomPhoto } from "@/lib/stock/showroom";
-import { PHOTO_NOTES } from "@/lib/leads/constants";
 import { stock } from "@/lib/stock";
 import { carChoices } from "@/lib/stock/options";
 
@@ -33,15 +32,8 @@ export default async function TradeInPage({ searchParams }: PageProps<"/trade-in
           Changing car? We value yours and take it off the price of one of ours. Just selling? <Link href="/sell-your-car" className="font-medium underline">Sell your car</Link>
         </>
       }
-      how={[
-        { title: "Pick the car you want", text: "Or leave it for now and we value yours first." },
-        {
-          title: "Tell us about yours",
-          text: "Registration, mileage, condition and photos.",
-          more: PHOTO_NOTES,
-        },
-        { title: "We come back with a price", text: "Taken off the car you buy.", more: ["The valuation is an estimate until we see the car."] },
-      ]}
+      how="Tell us about your car and the one you want, and we come back with a price off it."
+      notes={["The valuation is an estimate until we see the car.","Not sure which car you want yet? We can value yours first."]}
     >
       <LeadPageForm
         form="trade"

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { CONTACT_ERROR, EMAIL_FOR_CONTACT_ERROR, LIMITS, PHONE_FOR_CONTACT_ERROR } from "./constants";
 import { leadSchema } from "./schema";
+import { nctOptions } from "./contact-topics";
 
 const base = { type: "enquiry", carId: "123", clientRef: crypto.randomUUID(), sourcePath: "/used-cars/x", name: "Ann", phone: "087 123 4567", consent: "yes" };
 const errors = (input: Record<string, unknown>) => {
@@ -67,12 +68,13 @@ describe("leadSchema error copy (UI-SPEC)", () => {
 });
 
 describe("sourcing and general messages", () => {
-  it("needs a sourcing message, and takes only a budget from the list", () => {
-    const find = { ...base, type: "sourcing", make: "Toyota", message: "A small automatic" };
-    expect(errors({ ...find, message: " " }).message).toEqual(["Tell us what you're looking for."]);
+  it("takes a sourcing request with no message, and a budget typed in whole euros", () => {
+    const find = { ...base, type: "sourcing", make: "Toyota" };
+    expect(errors({ ...find, message: " " })).toEqual({});
     expect(leadSchema.parse({ ...find, budgetMax: "", make: "", bodyType: "SUV" })).not.toHaveProperty("carId");
-    expect(leadSchema.parse({ ...find, budgetMax: "20000" })).toMatchObject({ budgetMax: 20000 });
-    expect(errors({ ...find, budgetMax: "12345" }).budgetMax).toBeDefined();
+    expect(leadSchema.parse({ ...find, budgetMax: "20,000" })).toMatchObject({ budgetMax: 20000 });
+    expect(leadSchema.parse({ ...find, budgetMax: "12345" })).toMatchObject({ budgetMax: 12345 });
+    for (const bad of ["0", "-5", "20k", "12.50", "12345678"]) expect(errors({ ...find, budgetMax: bad }).budgetMax, bad).toEqual(["Enter your budget in euros, numbers only."]);
     expect(errors({ ...find, make: "a".repeat(61) }).make).toBeDefined();
   });
 
@@ -134,7 +136,7 @@ describe("guided contact", () => {
 describe("trade-in (LED-04, D-14)", () => {
   const sell = { ...base, type: "trade_in", reg: "191-KY-1234", mileage: "120500" };
   const REG = ["Enter the registration as shown on the car."];
-  const KM = ["Enter the mileage in km, numbers only."];
+  const KM = ["Enter the mileage, numbers only."];
   const year = new Date().getUTCFullYear();
 
   it("stores the registration upper case and the mileage as a number; a car of ours is optional", () => {
@@ -168,6 +170,30 @@ describe("trade-in (LED-04, D-14)", () => {
   it("takes an optional make and model up to 60 characters", () => {
     expect(errors({ ...sell, make: "Toyota", model: "a".repeat(60) })).toEqual({});
     expect(errors({ ...sell, model: "a".repeat(61) }).model).toBeDefined();
+  });
+
+  it("turns miles into km and keeps the miles typed; km is the default and is never stored as a unit (#304)", () => {
+    expect(leadSchema.parse({ ...sell, mileage: "100,000", mileageUnit: "miles" })).toMatchObject({ mileage: 160934, miles: 100000 });
+    for (const mileageUnit of [undefined, "", "km"]) {
+      const r = leadSchema.parse({ ...sell, mileageUnit });
+      expect(r, String(mileageUnit)).toMatchObject({ mileage: 120500 });
+      expect(r).not.toHaveProperty("miles");
+      expect(r).not.toHaveProperty("mileageUnit");
+    }
+    expect(errors({ ...sell, mileageUnit: "furlongs" }).mileageUnit).toBeDefined();
+  });
+
+  it("refuses miles that would not fit as km", () => {
+    expect(errors({ ...sell, mileage: "621370", mileageUnit: "miles" })).toEqual({}); // 999,999 km
+    expect(errors({ ...sell, mileage: "621371", mileageUnit: "miles" }).mileage).toEqual(KM);
+  });
+
+  it("takes the condition answers only from their lists, and none is required (#306)", () => {
+    const answers = { condition: "needs-work", serviceHistory: "part", nctDue: nctOptions()[5].value, owners: "unsure", keys: "2" };
+    expect(leadSchema.parse({ ...sell, ...answers })).toMatchObject(answers);
+    expect(errors({ ...sell, condition: "", keys: "" })).toEqual({});
+    for (const [k, v] of [["condition", "poor"], ["serviceHistory", "lost"], ["nctDue", "2027-13"], ["nctDue", "2000-01"], ["owners", "5"], ["keys", "9"]]) expect(errors({ ...sell, [k]: v })[k], k).toBeDefined();
+    expect(leadSchema.parse({ ...sell, warningLights: "engine", damage: "repaired" })).not.toHaveProperty("warningLights"); // the dropped questions are not stored
   });
 });
 

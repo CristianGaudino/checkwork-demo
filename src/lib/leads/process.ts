@@ -67,7 +67,7 @@ export interface Deps {
 const OK: LeadResult = { status: "ok" };
 const SERVER: LeadResult = { status: "failed", kind: "server" };
 // Only the keys a schema knows are read from the form, so nothing else can reach the row (LED-03).
-const KEYS = ["type", "carId", "clientRef", "sourcePath", "name", "phone", "email", "message", "consent", ...Object.keys(DETAIL_LABELS)];
+const KEYS = ["type", "carId", "clientRef", "sourcePath", "name", "phone", "email", "message", "consent", "mileageUnit", ...Object.keys(DETAIL_LABELS)];
 
 // The one place car fields are set, for every lead type. The car always comes from the provider, never from the form (T-03-07).
 // No carId (sourcing, trade-in, finance from /finance): all four null. Unknown or sold car: null, so the lead is refused (Phase 2 D-05).
@@ -82,7 +82,7 @@ export async function snapshotCar(carId: string | undefined, getCar: Deps["getCa
 
 type Photo = { file: Blob; ext: string; contentType: string };
 
-// Trade-in and find-a-car photos, checked by their bytes and the caps before anything is stored (T-03-30, T-03-31). The phone already
+// Trade-in photos, checked by their bytes and the caps before anything is stored (T-03-30, T-03-31). The phone already
 // shrank them (03-14), so a refusal here means a forged or broken request.
 async function checkPhotos(files: Blob[], { min, max }: { min: number; max: number }): Promise<{ photos: Photo[] } | { error: string }> {
   if (files.length < min) return { error: PHOTO_MIN_ERROR };
@@ -196,7 +196,7 @@ export async function processLead(fd: FormData, ctx: { ip: string }, deps: Deps)
     let inserted: boolean;
     try {
       for (const [i, p] of checked.photos.entries()) {
-        const key = `${type === "sourcing" ? "sourcing" : "trade-in"}/${row.id}/${i + 1}.${p.ext}`;
+        const key = `trade-in/${row.id}/${i + 1}.${p.ext}`;
         keys.push(key);
         await deps.bucket.put(key, p.file, { httpMetadata: { contentType: p.contentType } });
       }

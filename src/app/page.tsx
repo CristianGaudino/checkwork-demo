@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   description: `Browse the used cars in stock at our dealership in ${DEALER_LOCATION}.`,
 };
 
-// The hero's two links, on the photo.
+// The hero's link, on the photo.
 const heroButton = `inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-hairline bg-card px-6 font-medium text-text sm:w-auto ${press}`;
 
 export default async function Home() {
@@ -65,15 +65,10 @@ export default async function Home() {
           <div className="theme-dark flex min-w-0 flex-col items-start text-text">
             <h1 className="max-w-[14ch] text-balance text-hero font-semibold lg:text-hero-lg">{HOME.heroTitle}</h1>
             <p className="mt-4 max-w-[40ch] text-body text-text/90">{HOME.heroIntro}</p>
-            <div className="mt-6 flex w-full flex-wrap gap-3">
-              <Link href="/used-cars" className={heroButton}>
-                Browse stock
-                <ArrowRightIcon className="size-5" />
-              </Link>
-              <Link href="/finance" className={heroButton}>
-                Estimate finance
-              </Link>
-            </div>
+            {/* Three calls to action in the hero: this, the search, and Find a car under it (#305). The search's button is the way to the stock. */}
+            <Link href="/finance" className={`mt-6 ${heroButton}`}>
+              Estimate finance
+            </Link>
           </div>
           <div className="w-full rounded-card border border-hairline bg-surface p-1 shadow-panel">
             <HomeSearch makes={search.makes} bodies={search.bodies} models={search.models} cars={all?.cars.map((c) => ({ make: c.makeSlug, model: c.modelSlug, body: c.bodySlug, price: c.priceEur }))} />
@@ -127,7 +122,7 @@ export default async function Home() {
           <div className="flex flex-col items-start gap-4">
             <h2 className={sectionTitle}>Finance on any car we sell</h2>
             <p className="max-w-[40ch] text-body text-text-2">Estimate your monthly payment online, then send us your details to start the process.</p>
-            {/* Full width and stacked on a phone, like the hero's two buttons; side by side from 640px. */}
+            {/* Full width and stacked on a phone, like the hero button; side by side from 640px. */}
             <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
               <Link href="/finance" className={`inline-flex items-center justify-center gap-2 ${accentButton}`}>
                 Check finance options

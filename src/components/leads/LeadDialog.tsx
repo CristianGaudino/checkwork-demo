@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { PhoneLink } from "@/components/PhoneLink";
-import { BellIcon, CalendarIcon, CloseIcon, PhoneIcon } from "@/components/stock/icons";
+import { BellIcon, CalendarIcon, CloseIcon, PhoneIcon, WhatsAppIcon } from "@/components/stock/icons";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { LIMITS } from "@/lib/leads/constants";
 import { clock12, fmtDay } from "@/lib/format";
@@ -12,7 +12,7 @@ import { DirectionsButton } from "@/components/DirectionsButton";
 import { ContactFields, Field } from "./Field";
 import { DriveFields } from "./DriveFields";
 import { LeadForm } from "./LeadForm";
-import { closeButton, press, secondaryButton } from "@/components/ui";
+import { closeButton, NEW_TAB, press, secondaryButton } from "@/components/ui";
 
 // What the client needs to show a car. Never the Car object: the server reads the car again by id (LED-02).
 export type CarSummary = { id: string; name: string; title: string; variant?: string; price: string; photo?: string };
@@ -106,21 +106,25 @@ export function LeadActions({ car, whatsapp }: { car: CarSummary; whatsapp: stri
         <TestDriveForm car={car} />
       </LeadDialog>
       {/* Below 1024px. Hidden with visibility, so it is out of the tab order until it shows.
-          @container: with large text on a phone, Enquire takes the top row and the other two share the next (the query is in rem). */}
+          WhatsApp is an icon, so four fit at 360px. @container: with large text on a phone, Enquire takes the top row and the rest share the
+          next (the query is in rem). */}
       <div
         data-sticky-actions
         className={`@container fixed inset-x-0 bottom-0 z-20 border-t border-hairline bg-surface/90 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl transition-[translate,opacity,visibility] duration-200 reduce-transparency:bg-surface reduce-transparency:backdrop-blur-none motion-reduce:translate-y-0 motion-reduce:transition-[opacity,visibility] lg:hidden ${gone ? "" : "invisible translate-y-full opacity-0"}`}
       >
-        <div className="mx-auto grid max-w-page grid-cols-3 gap-2 @max-[16rem]:grid-cols-2">
+        <div className="mx-auto grid max-w-page grid-cols-[1fr_1fr_1fr_auto] gap-2 @max-[16rem]:grid-cols-[1fr_1fr_auto]">
           <a href={`tel:${DEALER_TEL}`} className={`${bar} text-text ${secondaryButton}`}>
             Call us
           </a>
-          <button type="button" onClick={(e) => show(e.currentTarget, "enquiry")} className={`${bar} rounded-control bg-accent text-on-accent @max-[16rem]:order-first @max-[16rem]:col-span-2`}>
+          <button type="button" onClick={(e) => show(e.currentTarget, "enquiry")} className={`${bar} rounded-control bg-accent text-on-accent @max-[16rem]:order-first @max-[16rem]:col-span-3`}>
             Enquire
           </button>
           <button type="button" onClick={(e) => show(e.currentTarget, "drive")} className={`${bar} text-text ${secondaryButton}`}>
             Test drive
           </button>
+          <a href={whatsapp} {...NEW_TAB} aria-label="WhatsApp (opens in a new tab)" className={`flex size-11 items-center justify-center ${press} ${secondaryButton}`}>
+            <WhatsAppIcon className="size-5 text-whatsapp" />
+          </a>
         </div>
       </div>
     </>

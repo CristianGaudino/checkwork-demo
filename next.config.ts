@@ -31,12 +31,13 @@ const nextConfig: NextConfig = {
   // Trade-in photos travel in the lead action: 16 MB of photos plus multipart overhead (03-01 spike, research section 3).
   // It applies to every server action; each one validates its input.
   experimental: { serverActions: { bodySizeLimit: "18mb" } },
-  // New cars and factory orders were removed (#271): old links and search results go on to the nearest page that is still here.
+  // Removed pages (new cars and factory orders, #271; Reviews, #307): old links and search results go on to the nearest page that is still here.
   async redirects() {
     return [
       { source: "/new-cars", destination: "/used-cars", permanent: true },
       { source: "/new-cars/order", destination: "/find-a-car", permanent: true },
       { source: "/new-cars/:make", destination: "/makes/:make", permanent: true },
+      { source: "/reviews", destination: "/#reviews", permanent: true }, // the page only repeated the home page's reviews (#307)
     ];
   },
   // Clickjacking and sniffing guards, and a content policy on every page. Scripts, frames, images and connections may come only from this

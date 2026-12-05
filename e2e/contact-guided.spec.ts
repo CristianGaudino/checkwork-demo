@@ -112,7 +112,7 @@ test("a car to trade in: the trade-in form opens with the car chosen", async ({ 
   await pick(page, "Yes");
   await page.getByRole("link", { name: "Value my car now" }).click();
   await expect(page).toHaveURL(/\/trade-in$/);
-  await expect(page.getByRole("combobox", { name: /The car you want/ })).toHaveValue(car);
+  await expect(page.getByRole("combobox", { name: /The car you want/, includeHidden: true })).toHaveValue(car); // on the last step (#306)
 });
 
 test("a message sent by only typing is still valid, so the old free-text path stands", async ({ page }) => {

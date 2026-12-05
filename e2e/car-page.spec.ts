@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { SOLD_VISIBLE_DAYS } from "../src/lib/stock/types";
 import { SITE_URL } from "../src/lib/site";
 
-type Demo = { slug: string; make: string; makeSlug: string; year: number; soldAt?: string; description?: string };
+type Demo = { slug: string; make: string; makeSlug: string; year: number; soldAt?: string; description?: string; co2GKm?: number; motorTaxEur?: number };
 const cars: Demo[] = JSON.parse(readFileSync(join(process.cwd(), "src/lib/stock/demo-cars.json"), "utf8"));
 const soldInPeriod = cars.find((c) => c.soldAt && Date.parse(c.soldAt) + SOLD_VISIBLE_DAYS * 86_400_000 > Date.now());
 const longText = cars.find((c) => !c.soldAt && (c.description?.length ?? 0) > 700); // over the 700 characters CarSections clamps at
@@ -86,7 +86,7 @@ test.describe("a car for sale", () => {
     expect(save.y).toBeLessThan(price.y + price.height);
   });
 
-  test("a slim bar offers Call us, Enquire and Test drive once the buy box buttons scroll away on a phone", async ({ page }) => {
+  test("a slim bar offers Call us, Enquire, Test drive and WhatsApp once the buy box buttons scroll away on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 700 });
     await page.goto(await firstCarHref(page));
     const bar = page.locator("[data-sticky-actions]");
@@ -95,6 +95,7 @@ test.describe("a car for sale", () => {
     await page.waitForLoadState("networkidle");
     await page.mouse.wheel(0, 2000);
     await expect(bar.getByRole("link", { name: "Call us" })).toHaveAttribute("href", "tel:+35319060045");
+    await expect(bar.getByRole("link", { name: /^WhatsApp/ })).toHaveAttribute("href", /^https:\/\/wa\.me\/35319060045\?text=/);
     for (const b of await bar.locator("a, button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await bar.getByRole("button", { name: "Enquire" }).click();
     await expect(page.getByRole("dialog", { name: "Enquire" })).toBeVisible();
@@ -183,15 +184,24 @@ test.describe("a sold car", () => {
   });
 });
 
+const reserved = (cars as (Demo & { reserved?: boolean })[]).find((c) => c.reserved && !c.soldAt);
+test("a reserved car says Reserved once, on its photo (#308)", async ({ page }) => {
+  test.skip(!reserved, "No demo car is reserved");
+  await page.goto(`/used-cars/${reserved!.slug}`);
+  await expect(page.getByRole("main").getByText("Reserved", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(buyBox(page).getByText("A deposit has been paid on this car.")).toBeVisible();
+});
+
 type Rich = Demo & { features: string[]; maxSpeedMph?: number; description: string };
 const rich = (cars as Rich[]).find((c) => !c.soldAt && c.features?.length > 12 && c.maxSpeedMph && c.description?.includes("\n"));
-const ORDER = ["Year", "Mileage", "Fuel", "Transmission", "Body type", "Engine", "Colour", "Doors", "Seats", "Owners", "NCT expires", "Max speed", "0 to 100 km/h"];
+const ORDER = ["Year", "Mileage", "Fuel", "Transmission", "Body type", "Engine", "Colour", "Doors", "Seats", "Owners", "NCT expires"];
+const taxed = cars.find((c) => !c.soldAt && c.co2GKm !== undefined && c.motorTaxEur !== undefined);
 const section = (page: Page, name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name, exact: true }) });
 
 test.describe("the sections below the buy box", () => {
   test.skip(!rich, "No in-stock demo car has more than 12 features, a max speed and a multi-line description");
 
-  test("Specifications show present rows in order, with no tax row and a max speed in km/h", async ({ page }) => {
+  test("Specifications show present rows in order, with no tax row and no top speed or 0 to 100 (#308)", async ({ page }) => {
     await page.goto(`/used-cars/${rich!.slug}`);
     const spec = section(page, "Specifications");
     const labels = await spec.locator("dt").allTextContents();
@@ -201,7 +211,15 @@ test.describe("the sections below the buy box", () => {
     for (const l of labels) expect(ORDER).toContain(l);
     for (const v of values) expect(v.trim()).not.toMatch(/^$|undefined/);
     expect(labels.some((l) => /tax/i.test(l))).toBe(false);
-    expect(values[labels.indexOf("Max speed")]).toMatch(/ km\/h$/);
+    expect(labels).not.toContain("Max speed");
+    expect(labels).not.toContain("0 to 100 km/h");
+  });
+
+  test("a car with its CO2 and motor tax shows both", async ({ page }) => {
+    test.skip(!taxed, "No in-stock demo car has a CO2 figure and a motor tax");
+    await page.goto(`/used-cars/${taxed!.slug}`);
+    const labels = await section(page, "Specifications").locator("dt").allTextContents();
+    expect(labels).toEqual(expect.arrayContaining(["CO2", "Motor tax"]));
   });
 
   test("Equipment shows 12 items, then all of them behind Show all", async ({ page }) => {

@@ -11,10 +11,10 @@ const at = (price: number | undefined, fallback: number) => (price === undefined
 // A price range: two thumbs on one track, with what is chosen written above it. The track steps through PRICE_STOPS, not evenly through euros,
 // so the prices most cars sit at get most of the length (a straight scale to 100,000 left everything under 25,000 in a few pixels). The ends mean
 // no limit, so undefined goes out there. Two native range inputs, so keys, screen readers and touch all work. `onCommit` runs when a thumb is let
-// go, not on every pixel of the drag, so a list that refetches is asked once. `maxOnly` is one thumb, for a budget.
-export function PriceRange({ label, min, max, onCommit, maxOnly = false }: { label?: string; min?: number; max?: number; onCommit(min: number | undefined, max: number | undefined): void; maxOnly?: boolean }) {
+// go, not on every pixel of the drag, so a list that refetches is asked once.
+export function PriceRange({ label, min, max, onCommit }: { label?: string; min?: number; max?: number; onCommit(min: number | undefined, max: number | undefined): void }) {
   const [drag, setDrag] = useState<[number, number] | null>(null);
-  const [lo, hi] = drag ?? [maxOnly ? 0 : at(min, 0), at(max, LAST)];
+  const [lo, hi] = drag ?? [at(min, 0), at(max, LAST)];
   const commit = () => {
     if (!drag) return;
     setDrag(null);
@@ -22,7 +22,7 @@ export function PriceRange({ label, min, max, onCommit, maxOnly = false }: { lab
   };
   const constrained = lo > 0 || hi < LAST;
   const [from, to] = [fmtEur(PRICE_STOPS[lo]), fmtEur(PRICE_STOPS[hi])];
-  const value = !constrained ? (maxOnly ? "Any budget" : "Any price") : lo === 0 ? `Up to ${to}` : hi >= LAST ? `${from} and over` : `${from} to ${to}`;
+  const value = !constrained ? "Any price" : lo === 0 ? `Up to ${to}` : hi >= LAST ? `${from} and over` : `${from} to ${to}`;
   const pct = (i: number) => `${(i / LAST) * 100}%`;
   const input = (which: "lo" | "hi") => (
     <input
@@ -31,7 +31,7 @@ export function PriceRange({ label, min, max, onCommit, maxOnly = false }: { lab
       max={LAST}
       step={1}
       value={which === "lo" ? lo : hi}
-      aria-label={maxOnly ? "Budget" : which === "lo" ? "Minimum price" : "Maximum price"}
+      aria-label={which === "lo" ? "Minimum price" : "Maximum price"}
       aria-valuetext={which === "lo" ? (lo === 0 ? "No minimum" : from) : hi >= LAST ? "No maximum" : to}
       onChange={(e) => {
         const v = Number(e.target.value);
@@ -40,7 +40,6 @@ export function PriceRange({ label, min, max, onCommit, maxOnly = false }: { lab
       onPointerUp={commit}
       onKeyUp={commit}
       onBlur={commit}
-      data-single={maxOnly ? "" : undefined}
       className="price-range"
     />
   );
@@ -57,7 +56,7 @@ export function PriceRange({ label, min, max, onCommit, maxOnly = false }: { lab
         <div aria-hidden="true" className="absolute inset-x-3.5 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-hairline">
           <div className={`absolute inset-y-0 rounded-full ${constrained ? "bg-accent" : "bg-text-2/40"}`} style={{ left: pct(lo), right: `calc(100% - ${pct(hi)})` }} />
         </div>
-        {!maxOnly && input("lo")}
+        {input("lo")}
         {input("hi")}
       </div>
     </div>

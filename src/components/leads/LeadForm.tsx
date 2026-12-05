@@ -75,7 +75,7 @@ export function LeadForm({
     setPrefilled(prefill);
     setValues((s) => ({ ...s, ...prefill }));
   }
-  const [photos, setPhotos] = useState<Blob[]>([]); // trade-in and find-a-car only; the shrunk JPEGs, never the originals
+  const [photos, setPhotos] = useState<Blob[]>([]); // trade-in only; the shrunk JPEGs, never the originals
   const [shrinking, setShrinking] = useState(false);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   // Which field to look at first: a new object on each failed send, so focus moves each time. How many is read from `errors`.

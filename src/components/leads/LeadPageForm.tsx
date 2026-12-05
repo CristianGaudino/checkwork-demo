@@ -4,7 +4,7 @@ import type { TopicId } from "@/lib/leads/contact-topics";
 import { CONTACT_STEPS, GeneralFields } from "./GeneralFields";
 import { LeadForm } from "./LeadForm";
 import { SOURCING_STEPS, SourcingFields } from "./SourcingFields";
-import { TRADE_IN_STEPS, TRADE_STEPS, TradeInFields } from "./TradeInFields";
+import { TRADE_IN_STEPS, TradeInFields } from "./TradeInFields";
 
 // LeadForm takes its fields as a render function, which a server page cannot pass, so pages name the form and this picks the fields.
 // "sell" and "trade" are the two doors to the one valuation (lead type trade_in); `cars` is what a trade-in can be against, as [id, name].
@@ -13,7 +13,7 @@ type Form = "general" | "warranty" | "service" | "sourcing" | "sell" | "trade";
 const TYPE = { general: "general", warranty: "general", service: "general", sourcing: "sourcing", sell: "trade_in", trade: "trade_in" } as const;
 const TOPIC: Partial<Record<Form, TopicId>> = { warranty: "bought", service: "service" };
 const TOPIC_PREFILL = { bought: { topic: "bought" }, service: { topic: "service" } }; // one object each: LeadForm compares prefill by identity
-const STEPS = { general: CONTACT_STEPS, warranty: CONTACT_STEPS.slice(1), service: CONTACT_STEPS.slice(1), sourcing: SOURCING_STEPS, sell: TRADE_IN_STEPS, trade: TRADE_STEPS };
+const STEPS = { general: CONTACT_STEPS, warranty: CONTACT_STEPS.slice(1), service: CONTACT_STEPS.slice(1), sourcing: SOURCING_STEPS, sell: TRADE_IN_STEPS, trade: TRADE_IN_STEPS };
 
 export function LeadPageForm({ form, cars = [], prefill, ...props }: { form: Form; cars?: [string, string][]; submitLabel: string; success: { heading: string; body: string }; prefill?: Record<string, string> }) {
   return (

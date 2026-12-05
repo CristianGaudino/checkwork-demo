@@ -9,7 +9,7 @@ import { readDraft, saveDraft } from "@/lib/leads/draft";
 import { SITE_SLUG } from "@/lib/site";
 import { secondaryButton } from "@/components/ui";
 import { PhoneLink } from "@/components/PhoneLink";
-import { ContactFields, Field, tidyOnBlur } from "./Field";
+import { Choice, chip, ContactFields, Field, tidyOnBlur } from "./Field";
 import { tidyReg } from "@/lib/reg";
 import type { FieldBinding, FormStep } from "./LeadForm";
 
@@ -22,24 +22,6 @@ export const CONTACT_STEPS: FormStep[] = [
   { title: "Your details", fields: ["name", "phone", "email", "contactVia", "contactWhen", "consent"] },
 ];
 
-const chip = "flex cursor-pointer items-center border border-control bg-card has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-text";
-
-// One question as large taps: radios in a group, so a keyboard and a screen reader get it right. Nothing is required.
-function Choice({ bind, label, options }: { bind: FieldBinding; label: string; options: readonly { value: string; label: string }[] }) {
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-meta font-semibold">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <label key={o.value} className={`${chip} min-h-11 rounded-control px-[min(1rem,5vw)] text-body`}>
-            <input type="radio" name={bind.name} value={o.value} checked={bind.value === o.value} onChange={() => bind.onChange(o.value)} className="sr-only" />
-            {o.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 const only = (key: keyof typeof CHOICES, values: string[]) => CHOICES[key].filter((o) => values.includes(o.value));
 
 // Hands over to a form of its own, so there is one valuation form and not two. What is carried lands in that form's kept draft.

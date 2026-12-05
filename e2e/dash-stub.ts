@@ -5,7 +5,7 @@ import { expect } from "@playwright/test";
 export const DASH_STUB_PORT = Number(process.env.PORT ?? 3000) + 11;
 export const DASH_STUB_URL = `http://127.0.0.1:${DASH_STUB_PORT}`;
 
-export type DashBody = { lead: { name: string; type: string; email?: string; phone?: string; carSlug?: string; sourcePath?: string; details: Record<string, string> }; emailed?: boolean; photoCount?: number; journey?: unknown };
+export type DashBody = { lead: { name: string; type: string; email?: string; phone?: string; carSlug?: string; sourcePath?: string; message?: string | null; details: Record<string, string> }; emailed?: boolean; photoCount?: number; journey?: unknown };
 
 // Every lead body the stub has received so far, from any spec.
 export const dashBodies = async (): Promise<DashBody[]> => (await fetch(`${DASH_STUB_URL}/bodies`)).json();

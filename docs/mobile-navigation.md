@@ -19,14 +19,14 @@ section 7). The rules in `docs/dashboard-polish.md` (the public site's) still ho
   Sell or trade in, Service, Contact. Then two groups that fold open, closed by default, except the one holding the page you are on.
   Then Call us and WhatsApp side by side. Every page is still one or two taps away (`src/lib/nav.test.ts` checks none is missed).
   - Buying: Makes, Find a car, Test drive, Trade in your car, Warranty, Compare cars, Saved cars.
-  - Dealership: Reviews, Questions, About us.
+  - Dealership: Questions, About us. Reviews are a section of the home page (`/reviews` redirects to `/#reviews`, #307).
 - **Phone header:** the menu on the left, the logo centred, then a call button and the heart on the right. From 640px the heart has the
   word "Saved" beside it. The call button is left out when large text leaves no room for it beside a centred logo (Call us is in the
   menu), and from 1024px, where the header links fill the row (#280). Saving a car shows a "Saved" toast with a link to the list.
 
 ## 2. Footer
 - Groups: Cars (Used, Commercial, Makes), Buying (Find a car, Test drive, Finance, Warranty, Compare cars, Saved cars), Selling (Sell
-  your car, Trade in your car), Dealership (Service, Reviews, Questions, About us, Contact), then Privacy and Terms in the bottom line, and
+  your car, Trade in your car), Dealership (Service, Questions, About us, Contact), then Privacy and Terms in the bottom line, and
   the dealer's company details once its facts are confirmed. The footer keeps its own groups (`FOOTER_GROUPS`), not the menu's.
 - **Phone:** each group folds (closed), one row each, so the footer is about half its height. The address, phone and social icons stay open.
 - **From 1024px:** the groups are open columns, as now.
