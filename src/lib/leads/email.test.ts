@@ -68,10 +68,11 @@ describe("buildLeadEmail", () => {
   });
 
   it("lists a trade-in's condition answers as words, one to a line, and the miles it was typed in (#306, #304)", () => {
-    const details = { mileage: 160934, miles: 100000, warningLights: "engine", serviceHistory: "part", nctMonth: "mar", keys: "3", damage: "not-repaired" };
+    const details = { mileage: 160934, miles: 100000, warningLights: "engine", serviceHistory: "part", nctDue: "2027-03", owners: "4", keys: "3", damage: "not-repaired" };
     const { text } = buildLeadEmail({ ...row, type: "trade_in", details }, { demo: false });
-    expect(text).toContain("Mileage: 160,934 km\n\nTyped as: 100,000 miles");
-    expect(text).toContain("Warning lights: Engine light\n\nService history: Part\n\nNCT due: Mar\n\nKeys: 3 or more\n\nAccident damage: Not repaired");
+    expect(text).toContain("Mileage: 160,934 km (100,000 miles as typed)\n\nWarning lights");
+    expect(text).not.toContain("Miles as typed:");
+    expect(text).toContain("Warning lights: Engine light\n\nService history: Part\n\nNCT due: Mar 2027\n\nOwners: 4 or more\n\nKeys: 3 or more\n\nAccident damage: Not repaired");
   });
 
   it("leaves the car out of the subject and body when the lead has no car", () => {
